@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="말해봐 100">
+<title>말해봐 100</title>
+<style>
+/* VOICE: 밝고 다정한 가족 학습 앱, 아이도 혼자 누를 수 있는 큰 버튼
+   IDEA: 손에 쥐는 단어 카드 한 장 — 그림, 문장, 말하기 버튼이 한 장에
+   PICTURE: 카드 위 큰 그림 원, 아래로 단어 조각 버튼
+   COLOUR and TYPE: 하늘색 바탕, 해바라기 노랑 포인트, 산호색 마이크 / 시스템 고딕
+   LAYOUT: 상단 바, 가운데 카드(최대 760px), 하단 탭 4개 */
+:root{color-scheme:light dark;
+--bg:light-dark(#eaf3ff,#0f1a2b);--card:light-dark(#ffffff,#18273d);--ink:light-dark(#14213d,#eef3fb);
+--sub:light-dark(#5b6b85,#9fb0c8);--blue:#2f6bff;--sun:#ffc531;--coral:#ff5d4f;--green:#17b26a;
+--line:light-dark(#d7e3f5,#2a3d5a);--soft:light-dark(#f3f7fd,#1f3150)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,"Apple SD Gothic Neo","Hiragino Sans","Noto Sans KR",system-ui,sans-serif;overflow-x:clip;
+padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.screen{display:none;min-height:100%}.screen.on{display:block}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 120px}
+h1{font-size:34px;line-height:1.1;margin:18px 0 6px;text-wrap:balance}
+.lead{color:var(--sub);margin:0 0 22px}
+.users{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ucard{background:var(--card);border-radius:24px;padding:22px 10px;text-align:center;box-shadow:0 6px 0 var(--line);min-height:44px}
+.ucard:active{transform:translateY(3px);box-shadow:0 3px 0 var(--line)}
+.av{width:76px;height:76px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;font-size:34px;font-weight:800;color:#fff}
+.ucard b{display:block;font-size:22px}.ucard small{color:var(--sub)}
+.seg{display:inline-flex;background:var(--card);border-radius:999px;padding:4px;gap:4px;margin:4px 0 20px;box-shadow:inset 0 0 0 2px var(--line)}
+.seg button{padding:10px 20px;border-radius:999px;font-weight:700;min-height:44px}
+.seg button.on{background:var(--blue);color:#fff}
+.langs{display:grid;gap:14px}
+.lcard{display:flex;align-items:center;gap:16px;background:var(--card);border-radius:22px;padding:18px 20px;text-align:left;box-shadow:0 6px 0 var(--line)}
+.lcard:active{transform:translateY(3px);box-shadow:0 3px 0 var(--line)}
+.lcard .f{font-size:40px;line-height:1}.lcard b{font-size:22px;display:block}.lcard small{color:var(--sub)}
+.lcard .pc{margin-left:auto;font-weight:800;color:var(--blue);white-space:nowrap}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:10px;padding:10px 16px;max-width:760px;margin:0 auto}
+.top .back{width:44px;height:44px;border-radius:14px;background:var(--card);font-size:20px}
+.top .who{font-weight:800}.top .pts{margin-left:auto;background:var(--sun);color:#3a2a00;font-weight:800;border-radius:999px;padding:6px 14px;white-space:nowrap}
+.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 14px}
+.st{background:var(--card);border-radius:14px;padding:8px 6px;text-align:center;font-size:14px;min-height:56px;box-shadow:inset 0 0 0 2px var(--line)}
+.st b{display:block;font-size:15px}.st.on{box-shadow:inset 0 0 0 3px var(--blue)}.st.lock{opacity:.45}
+.st .bar{height:5px;background:var(--line);border-radius:3px;margin-top:4px;overflow:hidden}.st .bar i{display:block;height:100%;background:var(--green)}
+.card{background:var(--card);border-radius:28px;padding:20px 18px 22px;box-shadow:0 8px 0 var(--line)}
+.pic{width:min(46vw,210px);aspect-ratio:1;border-radius:50%;margin:4px auto 14px;display:grid;place-items:center;font-size:min(24vw,108px);
+background:radial-gradient(circle at 35% 30%,#fff7d6,#ffd75e 60%,#ffbf1f);box-shadow:inset 0 -10px 0 rgba(0,0,0,.08)}
+.meta{display:flex;justify-content:space-between;color:var(--sub);font-size:14px;margin-bottom:6px}
+.done-badge{color:var(--green);font-weight:700}
+.sent{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:6px 0 8px}
+.sent.ja{gap:2px}
+.w{font-size:clamp(24px,6.4vw,34px);font-weight:700;line-height:1.25;padding:4px 8px;border-radius:12px;background:var(--soft);min-height:44px}
+.w:active,.w.hl{background:var(--sun);color:#2a1d00}
+.mean{text-align:center;font-size:20px;color:var(--sub);min-height:30px;margin:4px 0 10px}
+.mean.hide{visibility:hidden}
+.acts{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:6px}
+.ab{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:18px;background:var(--soft);font-size:14px;font-weight:700;min-height:64px}
+.ab span{font-size:26px;line-height:1}
+.mic{width:92px;height:92px;border-radius:50%;background:var(--coral);color:#fff;font-size:15px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 0 #c8382c}
+.mic span{font-size:34px;line-height:1}
+.mic.rec{animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.08);box-shadow:0 0 0 14px rgba(255,93,79,.25)}}
+@media (prefers-reduced-motion:reduce){.mic.rec{animation:none;outline:4px solid var(--coral)}.pop{animation:none!important}}
+.fb{margin-top:14px;border-radius:16px;padding:12px 14px;min-height:20px;text-align:center}
+.fb:empty{display:none}
+.fb.ok{background:color-mix(in srgb,var(--green) 16%,transparent)}.fb.no{background:color-mix(in srgb,var(--coral) 14%,transparent)}.fb.info{background:var(--soft)}
+.fb .heard{color:var(--sub);font-size:15px}
+.fb .big{font-size:22px;font-weight:800}
+.fb .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.btn{background:var(--blue);color:#fff;font-weight:800;border-radius:14px;padding:10px 18px;min-height:44px}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.pop{display:inline-block;animation:pop .7s ease-out}
+@keyframes pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.25);opacity:1}100%{transform:scale(1)}}
+.sim{margin-top:16px;border-top:2px dashed var(--line);padding-top:12px}
+.sim h3{font-size:15px;color:var(--sub);margin:0 0 8px}
+.sl{display:flex;align-items:center;gap:10px;padding:8px 0}
+.sl .f{font-size:24px}.sl p{margin:0;flex:1;font-size:18px;font-weight:600}
+.sl button{width:44px;height:44px;border-radius:12px;background:var(--soft);font-size:20px;flex:none}
+.nav{display:flex;align-items:center;justify-content:space-between;margin-top:14px;gap:10px}
+.nav button{background:var(--card);border-radius:16px;padding:10px 18px;font-weight:800;min-height:48px;box-shadow:0 4px 0 var(--line)}
+.nav button:disabled{opacity:.35}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabs button{display:flex;flex-direction:column;align-items:center;font-size:13px;font-weight:700;padding:6px;border-radius:12px;min-height:52px;color:var(--sub)}
+.tabs button span{font-size:24px;line-height:1.1}
+.tabs button.on{color:var(--blue);background:var(--soft)}
+.sheet{position:fixed;inset:0;z-index:10;background:rgba(10,20,40,.45);display:none;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.sheet .in{background:var(--card);width:100%;max-width:560px;border-radius:26px 26px 0 0;padding:22px 20px calc(24px + env(safe-area-inset-bottom));text-align:center}
+.sheet .wd{font-size:40px;font-weight:800}.sheet .wm{font-size:22px;margin:6px 0 16px;color:var(--sub)}
+.list{display:grid;gap:10px}
+.li{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:12px 14px;text-align:left;box-shadow:0 4px 0 var(--line);width:100%;min-height:60px}
+.li .e{font-size:30px}.li .t{flex:1}.li .t b{display:block;font-size:17px}.li .t small{color:var(--sub)}
+.li .c{font-weight:800;color:var(--green);white-space:nowrap}
+.empty{text-align:center;color:var(--sub);padding:40px 10px}
+.qh{display:flex;justify-content:space-between;color:var(--sub);font-weight:700;margin-bottom:8px}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opt{background:var(--soft);border-radius:16px;padding:14px;font-size:19px;font-weight:700;text-align:left;min-height:56px}
+.opt.right{background:color-mix(in srgb,var(--green) 25%,var(--soft))}.opt.wrong{background:color-mix(in srgb,var(--coral) 25%,var(--soft))}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--card);border-radius:18px;padding:14px;text-align:center}
+.kpi b{display:block;font-size:clamp(22px,6vw,30px)}.kpi small{color:var(--sub)}
+.sec{font-size:19px;margin:20px 0 10px}
+.lrow{background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:8px}
+.lrow .h{display:flex;justify-content:space-between;font-weight:700}
+.meter{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin-top:6px}.meter i{display:block;height:100%;background:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+.cell{aspect-ratio:1;border-radius:8px;background:var(--soft);font-size:12px;font-weight:700;display:grid;place-items:center;color:var(--sub)}
+.cell.c1{background:#bfe9d3;color:#0b5132}.cell.c2{background:#6fd3a2;color:#073d25}.cell.c3{background:var(--green);color:#fff}
+.legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--sub);font-size:13px;margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+.note{font-size:14px;color:var(--sub);margin-top:24px}
+@media(min-width:760px){.users{gap:20px}.av{width:96px;height:96px;font-size:42px}}
+</style>
+</head>
+<body>
+
+<section class="screen on" id="sUsers"><div class="wrap">
+  <h1>누가 연습할까요?</h1>
+  <p class="lead">미국·영국·호주 영어, 스페인어, 일본어 생활 문장 100개씩</p>
+  <div class="users" id="users"></div>
+</div></section>
+
+<section class="screen" id="sLangs"><div class="wrap">
+  <button class="btn ghost" id="toUsers">◀ 사용자 다시 고르기</button>
+  <h1 id="hiName">안녕!</h1>
+  <p class="lead">단계를 고르고, 언어를 누르면 바로 시작해요</p>
+  <div class="seg" id="lvSeg"><button data-lv="kids">🧒 초등학생</button><button data-lv="adult">🧑 성인</button></div>
+  <div class="langs" id="langs"></div>
+</div></section>
+
+<section class="screen" id="sApp">
+  <div class="top"><button class="back" id="toLangs" aria-label="언어 선택으로">◀</button>
+    <span class="who" id="who"></span><span class="pts" id="pts">⭐ 0</span></div>
+  <div class="wrap" id="view"></div>
+  <nav class="tabs" id="tabs">
+    <button data-t="learn" class="on"><span>📘</span>학습</button>
+    <button data-t="review"><span>🔁</span>복습</button>
+    <button data-t="quiz"><span>🧩</span>퀴즈</button>
+    <button data-t="stats"><span>📊</span>학습현황</button>
+  </nav>
+</section>
+
+<div class="sheet" id="sheet"><div class="in">
+  <div class="wd" id="shW"></div><div class="wm" id="shM"></div>
+  <div class="row" style="display:flex;gap:10px;justify-content:center">
+    <button class="btn" id="shPlay">🔊 단어 듣기</button><button class="btn ghost" id="shClose">닫기</button></div>
+</div></div>
+
+<script>
+{
+const DATA={"kids": [["👋", "안녕!", "Hi!", "us", "¡Hola!", "こんにちは！"], ["🌅", "좋은 아침!", "Good morning!", "us", "¡Buenos días!", "おはよう！"], ["🙏", "고마워.", "Thank you.", "us", "Gracias.", "ありがとう。"], ["😅", "미안해.", "I'm sorry.", "us", "Lo siento.", "ごめんね。"], ["👍", "응, 좋아!", "Yes, okay!", "us", "¡Sí, vale!", "うん、 いい よ！"], ["🙅", "아니, 괜찮아.", "No, thanks.", "us", "No, gracias.", "ううん、 だいじょうぶ。"], ["👋", "잘 가!", "Bye-bye!", "us", "¡Adiós!", "バイバイ！"], ["🌙", "잘 자요.", "Good night.", "us", "Buenas noches.", "おやすみ なさい。"], ["😊", "내 이름은 미나야.", "My name is Mina.", "us", "Me llamo Mina.", "わたし の なまえ は ミナ です。"], ["🎂", "나는 여덟 살이야.", "I'm eight years old.", "us", "Tengo ocho años.", "わたし は 八さい です。"], ["🍽️", "배고파요.", "I'm hungry.", "us", "Tengo hambre.", "おなか が すいた。"], ["🥤", "목말라요.", "I'm thirsty.", "us", "Tengo sed.", "のど が かわいた。"], ["😴", "졸려요.", "I'm sleepy.", "us", "Tengo sueño.", "ねむい です。"], ["🚽", "화장실 가도 돼요?", "Can I go to the bathroom?", "us", "¿Puedo ir al baño?", "トイレ に 行って も いい？"], ["🎮", "같이 놀자!", "Let's play together!", "us", "¡Vamos a jugar juntos!", "いっしょ に あそぼう！"], ["🏫", "학교 다녀오겠습니다!", "I'm off to school!", "us", "¡Me voy al cole!", "行って きます！"], ["🏠", "다녀왔습니다!", "I'm home!", "us", "¡Ya estoy en casa!", "ただいま！"], ["🍚", "잘 먹겠습니다!", "Let's eat!", "us", "¡A comer!", "いただきます！"], ["😋", "맛있어요!", "It's yummy!", "us", "¡Está muy rico!", "おいしい！"], ["🙋", "질문 있어요.", "I have a question.", "us", "Tengo una pregunta.", "しつもん が あります。"], ["❓", "다시 말해 줄래요?", "Can you say that again?", "us", "¿Puedes repetirlo?", "もう いちど 言って くれる？"], ["🤔", "잘 모르겠어요.", "I don't know.", "us", "No lo sé.", "わかりません。"], ["💡", "알겠어요!", "I got it!", "us", "¡Lo entiendo!", "わかった！"], ["🤝", "우리 친구 할래?", "Do you want to be friends?", "us", "¿Quieres ser mi amigo?", "ともだち に なって くれる？"], ["⚽", "축구 좋아해?", "Do you like football?", "uk", "¿Te gusta el fútbol?", "サッカー は すき？"], ["🎨", "그림 그리는 걸 좋아해요.", "I like drawing.", "us", "Me gusta dibujar.", "え を かく の が すき です。"], ["🐶", "우리 강아지 이름은 코코야.", "My dog's name is Coco.", "us", "Mi perro se llama Coco.", "うち の いぬ の なまえ は ココ です。"], ["✏️", "연필 빌려줄래?", "Can I borrow a pencil?", "us", "¿Me dejas un lápiz?", "えんぴつ を かして くれる？"], ["🧹", "내가 도와줄게.", "I'll help you.", "us", "Te ayudo.", "てつだう よ。"], ["🎉", "생일 축하해!", "Happy birthday!", "us", "¡Feliz cumpleaños!", "おたんじょうび おめでとう！"], ["🧸", "이거 내 거야.", "This is mine.", "us", "Esto es mío.", "これ は わたし の だよ。"], ["🔄", "순서대로 하자.", "Let's take turns.", "us", "Vamos por turnos.", "じゅんばん に しよう。"], ["🏃", "기다려!", "Wait for me!", "us", "¡Espérame!", "まって！"], ["🙌", "잘했어!", "Good job!", "us", "¡Muy bien!", "よく できた ね！"], ["😢", "슬퍼요.", "I'm sad.", "us", "Estoy triste.", "かなしい です。"], ["😄", "정말 재밌다!", "This is so fun!", "us", "¡Qué divertido!", "すごく たのしい！"], ["🤕", "넘어졌어요.", "I fell down.", "us", "Me he caído.", "ころんじゃった。"], ["🩹", "괜찮아?", "Are you okay?", "us", "¿Estás bien?", "だいじょうぶ？"], ["🧼", "손 씻었어요.", "I washed my hands.", "us", "Me he lavado las manos.", "手 を あらった よ。"], ["🪥", "이 닦을 시간이야.", "It's time to brush your teeth.", "us", "Es hora de lavarse los dientes.", "はみがき の じかん だよ。"], ["📚", "숙제 다 했어요.", "I finished my homework.", "us", "He terminado los deberes.", "しゅくだい が おわった。"], ["📺", "TV 봐도 돼요?", "Can I watch TV?", "us", "¿Puedo ver la tele?", "テレビ を 見て も いい？"], ["🍪", "간식 먹어도 돼요?", "Can I have a snack?", "us", "¿Puedo merendar?", "おやつ を 食べて も いい？"], ["🧥", "밖이 추워.", "It's cold outside.", "us", "Hace frío fuera.", "そと は さむい よ。"], ["☔", "비가 와요.", "It's raining.", "us", "Está lloviendo.", "雨 が ふって いる。"], ["☀️", "오늘 날씨 좋다!", "It's a nice day today!", "us", "¡Hoy hace buen día!", "きょう は いい 天気 だね！"], ["🎒", "가방 챙겼어?", "Did you pack your bag?", "us", "¿Has preparado la mochila?", "かばん の じゅんび できた？"], ["🚌", "버스 놓치겠다!", "We're going to miss the bus!", "us", "¡Vamos a perder el autobús!", "バス に おくれ ちゃう！"], ["👩‍🏫", "선생님, 안녕하세요!", "Good morning, Miss!", "uk", "¡Buenos días, profe!", "先生、 おはよう ございます！"], ["🔇", "조용히 해 주세요.", "Please be quiet.", "us", "Silencio, por favor.", "しずか に して ください。"], ["✋", "손 들어요.", "Raise your hand.", "us", "Levanta la mano.", "手 を あげて ください。"], ["📖", "책 펴세요.", "Open your books.", "us", "Abrid los libros.", "本 を ひらいて ください。"], ["🍱", "점심 같이 먹자.", "Let's eat lunch together.", "us", "Comemos juntos, ¿vale?", "おひるごはん、 いっしょ に 食べよう。"], ["🤫", "비밀이야.", "It's a secret.", "us", "Es un secreto.", "ひみつ だよ。"], ["🥇", "내가 이겼다!", "I won!", "us", "¡He ganado!", "かった！"], ["😤", "그건 불공평해!", "That's not fair!", "us", "¡No es justo!", "ずるい！"], ["🙇", "일부러 그런 거 아니야.", "I didn't mean it.", "us", "No lo he hecho a propósito.", "わざと じゃ ない よ。"], ["💕", "사랑해요, 엄마.", "I love you, Mom.", "us", "Te quiero, mamá.", "ママ、 だいすき。"], ["🛏️", "5분만 더 잘래요.", "Five more minutes, please.", "us", "Cinco minutos más, por favor.", "あと 五分 だけ ねかせて。"], ["🌟", "내일 봐!", "See you tomorrow!", "us", "¡Hasta mañana!", "また あした！"], ["🍎", "사과 좋아해요.", "I like apples.", "us", "Me gustan las manzanas.", "りんご が すき です。"], ["🥦", "브로콜리 싫어요.", "I don't like broccoli.", "us", "No me gusta el brócoli.", "ブロッコリー は きらい。"], ["🍦", "아이스크림 먹고 싶어요.", "I want ice cream.", "us", "Quiero un helado.", "アイス が 食べたい。"], ["🧃", "주스 더 주세요.", "More juice, please.", "us", "Más zumo, por favor.", "ジュース を もっと ください。"], ["🍝", "저녁 뭐예요?", "What's for dinner?", "us", "¿Qué hay de cena?", "ばんごはん は なに？"], ["🧺", "장난감 치워.", "Put your toys away.", "us", "Recoge tus juguetes.", "おもちゃ を かたづけて。"], ["👟", "신발 신어.", "Put on your shoes.", "us", "Ponte los zapatos.", "くつ を はいて。"], ["⏰", "일어날 시간이야!", "Time to get up!", "us", "¡Hora de levantarse!", "おきる じかん だよ！"], ["🛁", "목욕할 시간이야.", "It's bath time.", "us", "Es hora del baño.", "おふろ の じかん だよ。"], ["📏", "이거 어떻게 해요?", "How do I do this?", "us", "¿Cómo se hace esto?", "これ、 どう やる の？"], ["🖍️", "크레파스 같이 쓰자.", "Let's share the crayons.", "us", "Compartimos las ceras.", "クレヨン を いっしょ に つかおう。"], ["🏃‍♀️", "술래잡기 하자!", "Let's play tag!", "us", "¡Vamos a jugar al pilla pilla!", "おにごっこ しよう！"], ["🙈", "숨바꼭질 하자!", "Let's play hide-and-seek!", "us", "¡Juguemos al escondite!", "かくれんぼ しよう！"], ["🔢", "열까지 세어 봐.", "Count to ten.", "us", "Cuenta hasta diez.", "十 まで かぞえて。"], ["🐱", "고양이 귀엽다!", "The cat is so cute!", "us", "¡Qué gato tan mono!", "ねこ、 かわいい！"], ["🌈", "무지개 봐!", "Look at the rainbow!", "us", "¡Mira el arcoíris!", "にじ を 見て！"], ["🎵", "이 노래 정말 좋아.", "I love this song.", "us", "Me encanta esta canción.", "この うた、 だいすき。"], ["🏊", "수영 배우고 있어요.", "I'm learning to swim.", "us", "Estoy aprendiendo a nadar.", "すいえい を ならって いる よ。"], ["🚲", "자전거 탈 수 있어요.", "I can ride a bike.", "us", "Sé montar en bici.", "自転車 に のれる よ。"], ["🤒", "머리가 아파요.", "I have a headache.", "us", "Me duele la cabeza.", "あたま が いたい。"], ["🧦", "내 양말 어디 있어요?", "Where are my socks?", "us", "¿Dónde están mis calcetines?", "くつした は どこ？"], ["👀", "이것 좀 봐!", "Look at this!", "us", "¡Mira esto!", "これ 見て！"], ["🦖", "공룡 좋아해?", "Do you like dinosaurs?", "us", "¿Te gustan los dinosaurios?", "きょうりゅう は すき？"], ["🎁", "선물 고마워!", "Thanks for the present!", "us", "¡Gracias por el regalo!", "プレゼント、 ありがとう！"], ["🏖️", "바닷가 가고 싶어요.", "I want to go to the beach.", "us", "Quiero ir a la playa.", "うみ に 行きたい。"], ["🧩", "이 퍼즐 너무 어려워.", "This puzzle is too hard.", "us", "Este puzle es muy difícil.", "この パズル、 むずかしい。"], ["💪", "넌 할 수 있어!", "You can do it!", "us", "¡Tú puedes!", "がんばって！"], ["😨", "무서워요.", "I'm scared.", "us", "Tengo miedo.", "こわい よ。"], ["🫂", "안아 줄래요?", "Can I have a hug?", "us", "¿Me das un abrazo?", "ぎゅって して。"], ["🏆", "우리 팀이 이겼어!", "Our team won!", "us", "¡Nuestro equipo ha ganado!", "わたしたち の チーム が かった！"], ["📝", "이름 쓰는 걸 잊었어요.", "I forgot to write my name.", "us", "Se me ha olvidado escribir mi nombre.", "なまえ を 書く の を わすれた。"], ["🔙", "금방 올게요.", "I'll be right back.", "us", "Ahora vuelvo.", "すぐ もどる ね。"], ["😁", "이 다 닦았어요.", "I brushed my teeth.", "us", "Me he lavado los dientes.", "はみがき した よ。"], ["🧑‍🤝‍🧑", "너랑 노는 거 재밌어.", "It's fun playing with you.", "us", "Me lo paso bien contigo.", "きみ と あそぶ の、 たのしい。"], ["🌳", "공원 가도 돼요?", "Can we go to the park?", "us", "¿Podemos ir al parque?", "こうえん に 行って も いい？"], ["🦘", "캥거루 봤어!", "I saw a kangaroo!", "au", "¡He visto un canguro!", "カンガルー を 見た よ！"], ["😌", "걱정 마!", "No worries!", "au", "¡No te preocupes!", "しんぱい しない で！"], ["📮", "할머니한테 편지 썼어요.", "I wrote a letter to Grandma.", "us", "He escrito una carta a la abuela.", "おばあちゃん に 手紙 を 書いた。"], ["🌠", "소원 빌어!", "Make a wish!", "us", "¡Pide un deseo!", "ねがいごと を して！"], ["🥰", "오늘 정말 즐거웠어.", "I had a great day today.", "us", "Hoy me lo he pasado genial.", "きょう は とても たのしかった。"]], "adult": [["👋", "안녕하세요, 어떻게 지내세요?", "Hi, how are you doing?", "us", "Hola, ¿qué tal estás?", "こんにちは、 お元気 です か？"], ["🙂", "잘 지내요, 당신은요?", "I'm good, and you?", "us", "Bien, ¿y tú?", "元気 です。 あなた は？"], ["🤝", "만나서 반가워요.", "Nice to meet you.", "us", "Encantado de conocerte.", "はじめまして、 よろしく お願い します。"], ["🙏", "정말 고마워요.", "Thanks a lot.", "us", "Muchas gracias.", "どうも ありがとう ございます。"], ["😊", "천만에요.", "You're welcome.", "us", "De nada.", "どういたしまして。"], ["🙇", "실례합니다.", "Excuse me.", "us", "Perdone.", "すみません。"], ["☕", "차 한잔 할래요?", "Fancy a cuppa?", "uk", "¿Te apetece un café?", "お茶 でも どう です か？"], ["👋", "나중에 봐요.", "See you later.", "us", "Hasta luego.", "また あとで。"], ["🌃", "좋은 저녁 보내세요.", "Have a good evening.", "us", "Que tengas una buena noche.", "いい 夜 を すごして ください。"], ["🍻", "건배!", "Cheers!", "uk", "¡Salud!", "かんぱい！"], ["💼", "무슨 일 하세요?", "What do you do for a living?", "us", "¿A qué te dedicas?", "お仕事 は 何 を されて います か？"], ["📍", "어디 출신이에요?", "Where are you from?", "us", "¿De dónde eres?", "ご出身 は どちら です か？"], ["🇰🇷", "한국에서 왔어요.", "I'm from Korea.", "us", "Soy de Corea.", "韓国 から 来ました。"], ["🗣️", "좀 천천히 말해 줄래요?", "Could you speak more slowly?", "us", "¿Puedes hablar más despacio?", "もう 少し ゆっくり 話して ください。"], ["🤷", "무슨 뜻이에요?", "What do you mean?", "us", "¿Qué quieres decir?", "どういう 意味 です か？"], ["⏳", "잠깐만요.", "Just a moment.", "us", "Un momento.", "ちょっと 待って ください。"], ["🕐", "지금 몇 시예요?", "What time is it?", "us", "¿Qué hora es?", "今 何時 です か？"], ["📅", "오늘 무슨 요일이에요?", "What day is it today?", "us", "¿Qué día es hoy?", "今日 は 何曜日 です か？"], ["🍽️", "저녁 먹었어요?", "Have you had dinner?", "us", "¿Has cenado?", "晩ごはん は 食べました か？"], ["😩", "완전 녹초가 됐어요.", "I'm knackered.", "uk", "Estoy agotado.", "すごく 疲れた。"], ["🛒", "장 보러 갈게요.", "I'm going grocery shopping.", "us", "Voy a hacer la compra.", "買い物 に 行って きます。"], ["🧺", "빨래 좀 해 줄래?", "Can you do the laundry?", "us", "¿Puedes poner la lavadora?", "洗濯 して くれる？"], ["🗑️", "쓰레기 좀 버려 줄래?", "Could you take out the trash?", "us", "¿Puedes sacar la basura?", "ゴミ を 出して くれる？"], ["🍳", "오늘 저녁은 내가 할게.", "I'll cook dinner tonight.", "us", "Esta noche cocino yo.", "今夜 は 私 が 作る よ。"], ["🛋️", "오늘은 그냥 집에서 쉬자.", "Let's just stay in tonight.", "us", "Hoy nos quedamos en casa.", "今日 は 家 で ゆっくり しよう。"], ["📱", "나중에 전화할게.", "I'll call you later.", "us", "Te llamo luego.", "あとで 電話 する ね。"], ["💬", "문자 보내.", "Text me.", "us", "Mándame un mensaje.", "メッセージ ちょうだい。"], ["🤔", "생각해 볼게요.", "Let me think about it.", "us", "Déjame pensarlo.", "ちょっと 考えさせて。"], ["👌", "좋은 생각이에요.", "That's a good idea.", "us", "Es una buena idea.", "いい 考え です ね。"], ["😮", "정말요?", "Really?", "us", "¿En serio?", "本当 に？"], ["🎯", "전적으로 동의해요.", "I totally agree.", "us", "Estoy totalmente de acuerdo.", "まったく 同感 です。"], ["🤨", "글쎄요, 잘 모르겠네요.", "I'm not so sure about that.", "us", "No estoy tan seguro.", "それ は どう かな。"], ["🌤️", "날씨 참 좋네요.", "Lovely weather, isn't it?", "uk", "Hace un tiempo estupendo, ¿verdad?", "いい 天気 です ね。"], ["🚇", "출근길 어땠어요?", "How was your commute?", "us", "¿Qué tal el trayecto?", "通勤 は どう でした か？"], ["📊", "회의가 몇 시죠?", "What time is the meeting?", "us", "¿A qué hora es la reunión?", "会議 は 何時 から です か？"], ["⏰", "조금 늦을 것 같아요.", "I'm running a bit late.", "us", "Llego un poco tarde.", "少し 遅れ そう です。"], ["📧", "이메일 보내 드릴게요.", "I'll send you an email.", "us", "Te mando un correo.", "メール を 送ります。"], ["🙋", "도와드릴까요?", "Can I give you a hand?", "us", "¿Te echo una mano?", "手伝い ましょう か？"], ["🆘", "좀 도와줄 수 있어요?", "Could you help me out?", "us", "¿Me puedes ayudar?", "ちょっと 手伝って もらえます か？"], ["🥪", "점심 같이 할래요?", "Do you want to grab lunch?", "us", "¿Comemos juntos?", "お昼 一緒 に どう？"], ["🧾", "계산서 주세요.", "Could we get the check, please?", "us", "La cuenta, por favor.", "お会計 お願い します。"], ["💳", "카드 되나요?", "Can I pay by card?", "us", "¿Puedo pagar con tarjeta?", "カード で 払えます か？"], ["🥡", "포장해 주세요.", "Can I get this to go?", "us", "Para llevar, por favor.", "持ち帰り で お願い します。"], ["🗺️", "역이 어디예요?", "Where is the station?", "us", "¿Dónde está la estación?", "駅 は どこ です か？"], ["🚶", "걸어서 갈 수 있어요?", "Is it within walking distance?", "us", "¿Se puede ir andando?", "歩いて 行けます か？"], ["💰", "이거 얼마예요?", "How much is this?", "us", "¿Cuánto cuesta esto?", "これ は いくら です か？"], ["👕", "입어 봐도 돼요?", "Can I try this on?", "us", "¿Me lo puedo probar?", "試着 して も いい です か？"], ["🎬", "이번 주말에 뭐 해요?", "What are you up to this weekend?", "us", "¿Qué haces este fin de semana?", "週末 は 何 を します か？"], ["🍷", "한잔 하러 갈래요?", "Do you want to grab a drink?", "us", "¿Vamos a tomar algo?", "一杯 飲み に 行かない？"], ["🥳", "오늘 정말 즐거웠어요.", "I had a great time today.", "us", "Me lo he pasado muy bien hoy.", "今日 は とても 楽しかった です。"], ["😌", "걱정 마세요.", "No worries.", "au", "No te preocupes.", "気 に しないで ください。"], ["🦘", "안녕, 친구!", "G'day, mate!", "au", "¡Hola, tío!", "よう、 元気？"], ["🌮", "배고파 죽겠어.", "I'm starving.", "us", "Me muero de hambre.", "お腹 ペコペコ だ。"], ["😂", "농담이야.", "I'm just kidding.", "us", "Es broma.", "冗談 だよ。"], ["🤞", "행운을 빌어요!", "Good luck!", "us", "¡Mucha suerte!", "頑張って ね！"], ["🎊", "축하해요!", "Congratulations!", "us", "¡Enhorabuena!", "おめでとう ございます！"], ["🤒", "몸이 좀 안 좋아요.", "I'm not feeling well.", "us", "No me encuentro bien.", "体調 が よく ない です。"], ["💊", "몸조리 잘 하세요.", "Take care of yourself.", "us", "Cuídate mucho.", "お大事 に。"], ["⌛", "시간 내 줘서 고마워요.", "Thanks for your time.", "us", "Gracias por tu tiempo.", "お時間 を いただき ありがとう ございます。"], ["🔁", "죄송한데, 다시 한번 말씀해 주시겠어요?", "Sorry, could you say that again?", "us", "Perdona, ¿puedes repetirlo?", "すみません、 もう 一度 お願い します。"], ["📆", "언제가 편하세요?", "When works best for you?", "us", "¿Cuándo te viene bien?", "いつ が 都合 いい です か？"], ["🗓️", "일정을 바꿀 수 있을까요?", "Can we reschedule?", "us", "¿Podemos cambiar la fecha?", "日程 を 変更 できます か？"], ["✅", "확인해 보고 알려 드릴게요.", "I'll check and get back to you.", "us", "Lo miro y te digo.", "確認 して ご連絡 します。"], ["🧠", "무슨 말인지 알겠어요.", "I see what you mean.", "us", "Ya veo lo que quieres decir.", "おっしゃる こと は わかります。"], ["🫡", "저한테 맡겨 주세요.", "Leave it to me.", "us", "Déjamelo a mí.", "任せて ください。"], ["😓", "제 실수예요.", "That's my mistake.", "us", "Ha sido culpa mía.", "私 の ミス です。"], ["💤", "늦잠 잤어요.", "I overslept.", "us", "Me he quedado dormido.", "寝坊 しました。"], ["🚗", "데리러 갈게.", "I'll pick you up.", "us", "Te recojo.", "迎え に 行く よ。"], ["🧳", "여행 어땠어요?", "How was your trip?", "us", "¿Qué tal el viaje?", "旅行 は どう でした か？"], ["📸", "사진 좀 찍어 주실래요?", "Could you take a picture of us?", "us", "¿Nos puedes hacer una foto?", "写真 を 撮って もらえます か？"], ["🍜", "뭘 추천하세요?", "What would you recommend?", "us", "¿Qué me recomiendas?", "おすすめ は 何 です か？"], ["🥗", "같은 걸로 할게요.", "I'll have the same.", "us", "Yo tomaré lo mismo.", "同じ もの を ください。"], ["🔥", "이거 정말 맛있어요.", "This is delicious.", "us", "Esto está buenísimo.", "これ、 すごく おいしい です。"], ["🎂", "생일이 언제예요?", "When is your birthday?", "us", "¿Cuándo es tu cumpleaños?", "誕生日 は いつ です か？"], ["👨‍👩‍👧", "가족 이야기 좀 해 주세요.", "Tell me about your family.", "us", "Háblame de tu familia.", "ご家族 の こと を 教えて ください。"], ["🏋️", "운동 자주 해요?", "Do you work out often?", "us", "¿Haces ejercicio a menudo?", "よく 運動 します か？"], ["📺", "요즘 뭐 봐요?", "What are you watching these days?", "us", "¿Qué estás viendo últimamente?", "最近 何 を 見て います か？"], ["🎧", "어떤 음악 좋아해요?", "What kind of music do you like?", "us", "¿Qué tipo de música te gusta?", "どんな 音楽 が 好き です か？"], ["😆", "그거 진짜 웃기다!", "That's hilarious!", "us", "¡Qué gracia!", "それ は おもしろい！"], ["🤯", "믿을 수가 없어!", "I can't believe it!", "us", "¡No me lo puedo creer!", "信じられない！"], ["😮‍💨", "아, 다행이다.", "What a relief.", "us", "¡Qué alivio!", "よかった、 ほっと した。"], ["🙄", "어쩔 수 없지.", "It can't be helped.", "us", "Qué le vamos a hacer.", "しかたない ね。"], ["🧭", "길을 잃었어요.", "I'm lost.", "us", "Me he perdido.", "道 に 迷いました。"], ["🔑", "내 열쇠 봤어?", "Have you seen my keys?", "us", "¿Has visto mis llaves?", "鍵 を 見なかった？"], ["🧽", "내가 치울게.", "I'll clean it up.", "us", "Ya lo limpio yo.", "私 が 片付ける よ。"], ["🛌", "이제 자러 갈게.", "I'm off to bed.", "uk", "Me voy a la cama.", "もう 寝る ね。"], ["😴", "푹 쉬어.", "Get some rest.", "us", "Descansa.", "ゆっくり 休んで ね。"], ["💭", "그럴 줄 알았어.", "I knew it.", "us", "Lo sabía.", "やっぱり ね。"], ["🫶", "챙겨 줘서 고마워.", "Thanks for looking out for me.", "us", "Gracias por preocuparte por mí.", "気 に かけて くれて ありがとう。"], ["🤷‍♂️", "아무거나 괜찮아요.", "I don't mind.", "us", "Me da igual.", "どちら でも いい です。"], ["🥂", "그거 좋겠다!", "Sounds great!", "us", "¡Suena genial!", "いい ね！"], ["🗨️", "나중에 얘기해요.", "Let's talk later.", "us", "Hablamos luego.", "また 後で 話そう。"], ["⏱️", "시간 참 빠르네요.", "Time flies.", "us", "El tiempo vuela.", "時間 が 経つ の は 早い ね。"], ["🏡", "편하게 계세요.", "Make yourself at home.", "us", "Estás en tu casa.", "どうぞ くつろいで ください。"], ["🍰", "조금 더 드실래요?", "Would you like some more?", "us", "¿Quieres un poco más?", "もう 少し いかが です か？"], ["😋", "배불러요.", "I'm full.", "us", "Estoy lleno.", "お腹 いっぱい です。"], ["🎁", "작은 선물이에요.", "It's just a little something.", "us", "Es un detallito.", "つまらない もの です が。"], ["👍", "잘됐네요!", "Good for you!", "us", "¡Me alegro por ti!", "よかった です ね！"], ["🙌", "오늘 수고했어요.", "Good job today.", "us", "Buen trabajo hoy.", "お疲れ様 でした。"], ["🌙", "조심히 들어가요.", "Get home safe.", "us", "Llega bien a casa.", "気 を つけて 帰って ね。"]]};
+const GL={"en": {"a": "하나의, 어떤", "about": "~에 대해", "again": "다시", "agree": "동의하다", "an": "하나의", "and": "그리고", "apples": "사과들", "are": "~이다(복수/너)", "at": "~에", "away": "치워서, 멀리", "back": "돌아와서", "bag": "가방", "bath": "목욕", "bathroom": "화장실", "be": "~이 되다", "beach": "해변", "bed": "침대", "believe": "믿다", "best": "가장 좋게", "bike": "자전거", "birthday": "생일", "bit": "조금", "books": "책들", "borrow": "빌리다", "broccoli": "브로콜리", "brush": "닦다, 솔질하다", "brushed": "닦았다", "bus": "버스", "by": "~으로", "bye-bye": "안녕(헤어질 때)", "call": "전화하다", "can": "~할 수 있다", "can't": "~할 수 없다", "card": "카드", "care": "돌봄", "cat": "고양이", "check": "계산서(미국)", "cheers": "건배, 고마워(영국)", "clean": "청소하다", "coco": "코코(이름)", "cold": "추운", "commute": "출퇴근길", "congratulations": "축하해요", "cook": "요리하다", "could": "~해 주시겠어요", "count": "세다", "crayons": "크레파스", "cream": "크림", "cuppa": "차 한 잔(영국 구어)", "cute": "귀여운", "day": "날, 하루", "days": "날들", "delicious": "아주 맛있는", "did": "~했니(과거 질문)", "didn't": "~하지 않았다", "dinner": "저녁 식사", "dinosaurs": "공룡들", "distance": "거리", "do": "하다", "dog's": "개의", "doing": "지내는, 하는", "don't": "~하지 않다", "down": "아래로", "drawing": "그림 그리기", "drink": "술, 음료", "eat": "먹다", "eight": "8, 여덟", "email": "이메일", "evening": "저녁", "excuse": "용서하다", "fair": "공평한", "family": "가족", "fancy": "~하고 싶다(영국 구어)", "feeling": "느끼는", "fell": "넘어졌다", "finished": "끝냈다", "five": "5, 다섯", "flies": "날아가다", "football": "축구(영국)", "for": "~을 위해, ~에 대해", "forgot": "잊었다", "friends": "친구들", "from": "~에서, ~출신", "full": "배부른", "fun": "재미있는", "g'day": "안녕(호주 인사)", "get": "받다, 가다", "give": "주다", "go": "가다", "going": "가는 중", "good": "좋은", "got": "알았다, 얻었다", "grab": "간단히 먹다", "grandma": "할머니", "great": "멋진", "grocery": "식료품", "had": "가졌다, 먹었다", "hand": "손, 도움", "hands": "손들", "happy": "행복한", "hard": "어려운", "have": "가지다, 먹다", "headache": "두통", "help": "돕다", "helped": "도왔다", "hi": "안녕", "hide-and-seek": "숨바꼭질", "hilarious": "엄청 웃긴", "home": "집", "homework": "숙제", "how": "어떻게", "hug": "포옹", "hungry": "배고픈", "i": "나", "i'll": "나는 ~할 거야", "i'm": "나는 ~이다", "ice": "얼음", "idea": "생각, 아이디어", "in": "~안에", "is": "~이다", "isn't": "~이지 않니", "it": "그것", "it's": "그것은 ~이다", "job": "일", "juice": "주스", "just": "그냥, 딱", "kangaroo": "캥거루", "keys": "열쇠들", "kidding": "농담하는", "kind": "종류", "knackered": "녹초가 된(영국 구어)", "knew": "알았다", "know": "알다", "korea": "한국", "late": "늦은", "later": "나중에", "laundry": "빨래", "learning": "배우는 중", "leave": "맡기다, 떠나다", "let": "~하게 하다", "let's": "~하자", "letter": "편지", "like": "좋아하다", "little": "작은", "living": "생계", "look": "보다", "looking": "보살피는", "lost": "길을 잃은", "lot": "많음", "love": "사랑하다, 아주 좋아하다", "lovely": "아주 좋은", "luck": "행운", "lunch": "점심", "make": "만들다", "mate": "친구(영국·호주 구어)", "me": "나를", "mean": "의미하다", "meet": "만나다", "meeting": "회의", "mina": "미나(이름)", "mind": "신경 쓰다", "mine": "내 것", "minutes": "분", "miss": "놓치다 / 선생님(영국 호칭)", "mistake": "실수", "mom": "엄마", "moment": "잠깐", "more": "더", "morning": "아침", "much": "많이", "music": "음악", "my": "나의", "name": "이름", "nice": "좋은", "night": "밤", "no": "아니", "not": "~아니다", "of": "~의", "off": "떠나는", "often": "자주", "okay": "괜찮은, 좋아", "old": "나이 든, ~살", "on": "위에, 입고", "open": "펴다, 열다", "our": "우리의", "out": "밖으로", "outside": "밖에", "overslept": "늦잠 잤다", "pack": "싸다, 챙기다", "park": "공원", "pay": "지불하다", "pencil": "연필", "pick": "데리러 가다(pick up)", "picture": "사진, 그림", "play": "놀다", "playing": "노는 것", "please": "부탁해요", "present": "선물", "put": "놓다, 두다", "puzzle": "퍼즐", "question": "질문", "quiet": "조용한", "rainbow": "무지개", "raining": "비가 오는", "raise": "들다", "really": "정말", "recommend": "추천하다", "relief": "안심", "reschedule": "일정을 바꾸다", "rest": "휴식", "ride": "타다", "right": "바로", "running": "달리는, (늦어)지는", "sad": "슬픈", "safe": "안전한", "same": "같은 것", "saw": "봤다", "say": "말하다", "scared": "무서운", "school": "학교", "secret": "비밀", "see": "보다, 알다", "seen": "본(see의 과거분사)", "send": "보내다", "share": "같이 쓰다", "shoes": "신발", "shopping": "쇼핑, 장보기", "sleepy": "졸린", "slowly": "천천히", "snack": "간식", "so": "정말, 아주", "socks": "양말", "some": "조금", "something": "무언가", "song": "노래", "sorry": "미안한", "sounds": "~처럼 들린다", "speak": "말하다", "starving": "배고파 죽겠는", "station": "역", "stay": "머무르다", "sure": "확실한", "swim": "수영하다", "tag": "술래잡기", "take": "가지고 가다, 찍다", "talk": "이야기하다", "team": "팀", "teeth": "이(치아)들", "tell": "말하다", "ten": "10, 열", "text": "문자 보내다", "thank": "고마워하다", "thanks": "고마워", "that": "그것, 저것", "that's": "그건 ~이다", "the": "그", "these": "이(것들)", "think": "생각하다", "thirsty": "목마른", "this": "이것, 이", "time": "시간", "to": "~에게, ~하기", "today": "오늘", "together": "같이", "tomorrow": "내일", "tonight": "오늘 밤", "too": "너무", "totally": "완전히", "toys": "장난감들", "trash": "쓰레기(미국)", "trip": "여행", "try": "입어 보다(try on)", "turns": "차례들", "tv": "텔레비전", "up": "위로", "us": "우리를", "wait": "기다리다", "walking": "걷는", "want": "원하다", "was": "~였다", "washed": "씻었다", "watch": "보다", "watching": "보는 중", "we": "우리", "we're": "우리는 ~이다", "weather": "날씨", "weekend": "주말", "welcome": "환영받는", "well": "잘", "what": "무엇", "what's": "무엇이 ~이니", "when": "언제", "where": "어디", "wish": "소원", "with": "~와 함께", "within": "~이내에", "won": "이겼다", "work": "일하다", "works": "잘 맞다", "worries": "걱정들", "would": "~하겠어요(공손)", "write": "쓰다", "wrote": "썼다", "years": "해, 년", "yes": "응, 네", "you": "너, 당신", "you're": "너는 ~이다", "your": "너의", "yourself": "너 자신", "yummy": "맛있는(아이 말)"}, "es": {"a": "~에게, ~로", "abrazo": "포옹", "abrid": "(너희) 펴라", "abuela": "할머니", "acuerdo": "동의", "adiós": "잘 가", "agotado": "지친", "ahora": "지금", "al": "~로(a+el)", "alegro": "기쁘다", "algo": "무언가", "alivio": "안심", "amigo": "친구", "andando": "걸어서", "apetece": "~하고 싶다", "aprendiendo": "배우는 중", "arcoíris": "무지개", "autobús": "버스", "ayudar": "돕다", "ayudo": "내가 도와줄게", "años": "년, 살", "basura": "쓰레기", "baño": "화장실, 목욕", "bici": "자전거", "bien": "잘, 좋은", "broma": "농담", "brócoli": "브로콜리", "buen": "좋은", "buena": "좋은", "buenas": "좋은", "buenos": "좋은", "buenísimo": "정말 맛있는", "cabeza": "머리", "café": "커피", "calcetines": "양말", "cama": "침대", "cambiar": "바꾸다", "canción": "노래", "canguro": "캥거루", "carta": "편지", "casa": "집", "caído": "넘어진", "cena": "저녁 식사", "cenado": "저녁 먹은", "ceras": "크레파스", "cinco": "5, 다섯", "cocino": "내가 요리하다", "coco": "코코(이름)", "cole": "학교(구어)", "comemos": "우리 먹다", "comer": "먹다", "compartimos": "우리 같이 쓰다", "compra": "장보기", "con": "~와 함께, ~로", "conocerte": "너를 알게 되다", "contigo": "너와 함께", "corea": "한국", "correo": "이메일, 우편", "creer": "믿다", "cuenta": "계산서 / 세어 봐", "cuesta": "값이 ~이다", "culpa": "잘못", "cumpleaños": "생일", "cuándo": "언제", "cuánto": "얼마나", "cuídate": "몸조심해", "cómo": "어떻게", "da": "주다", "das": "(너가) 주다", "de": "~의, ~에서", "deberes": "숙제", "decir": "말하다", "dedicas": "(너가) 종사하다", "dejas": "(너가) 빌려주다", "del": "~의(de+el)", "descansa": "쉬어", "deseo": "소원", "despacio": "천천히", "detallito": "작은 선물", "dibujar": "그림 그리다", "dientes": "이(치아)", "diez": "10, 열", "difícil": "어려운", "digo": "내가 말하다", "dinosaurios": "공룡들", "divertido": "재미있는", "dormido": "잠든", "duele": "아프다", "déjame": "나에게 ~하게 해 줘", "déjamelo": "나한테 맡겨", "día": "날, 하루", "días": "날들(인사)", "dónde": "어디", "echo": "(손을) 빌려주다", "ejercicio": "운동", "el": "그(남성)", "en": "~에", "encanta": "아주 좋아하다", "encantado": "반가운", "encuentro": "(몸 상태를) 느끼다", "enhorabuena": "축하해요", "entiendo": "이해하다", "equipo": "팀", "eres": "(너는) ~이다", "es": "~이다", "escondite": "숨바꼭질", "escribir": "쓰다", "escrito": "쓴", "espérame": "나를 기다려", "esta": "이(여성)", "estación": "역", "este": "이(남성)", "esto": "이것", "estoy": "나는 ~이다(상태)", "estupendo": "멋진", "está": "~이다(상태)", "están": "~있다(복수)", "estás": "너는 ~이다(상태)", "familia": "가족", "favor": "부탁", "fecha": "날짜", "feliz": "행복한", "fin": "끝(fin de semana 주말)", "foto": "사진", "frío": "추운", "fuera": "밖에", "fútbol": "축구", "ganado": "이긴", "gato": "고양이", "genial": "끝내주는", "gracia": "웃김", "gracias": "고마워", "gusta": "좋아하다", "gustan": "좋아하다(복수)", "ha": "~했다", "hablamos": "우리 이야기하다", "hablar": "말하다", "hace": "(날씨가) ~하다, 하다", "hacer": "하다, 만들다", "haces": "(너가) 하다", "hambre": "배고픔", "has": "(너는) ~했니", "hasta": "~까지", "hay": "~이 있다", "he": "나는 ~했다", "hecho": "한", "helado": "아이스크림", "hola": "안녕", "hora": "시간, 시", "hoy": "오늘", "háblame": "나에게 말해 줘", "idea": "생각", "igual": "똑같은", "ir": "가다", "jugar": "놀다", "juguemos": "놀자", "juguetes": "장난감", "juntos": "같이", "justo": "공평한", "la": "그(여성)", "las": "그(여성 복수)", "lavado": "씻은", "lavadora": "세탁기", "lavarse": "씻다", "le": "그것에", "levanta": "들어", "levantarse": "일어나다", "libros": "책들", "limpio": "내가 치우다", "llama": "이름이 ~이다", "llamo": "내 이름은 ~ / 내가 전화하다", "llaves": "열쇠들", "llega": "도착하다", "llego": "내가 도착하다", "lleno": "배부른", "llevar": "가져가다", "lloviendo": "비가 오는", "lo": "그것을", "los": "그(복수)", "luego": "나중에", "lápiz": "연필", "mamá": "엄마", "mando": "내가 보내다", "mano": "손", "manos": "손들", "manzanas": "사과들", "mañana": "내일", "me": "나를, 나에게", "mensaje": "메시지", "menudo": "자주(a menudo)", "merendar": "간식 먹다", "mi": "나의", "miedo": "무서움", "mina": "미나(이름)", "minutos": "분", "mira": "봐", "miro": "내가 보다", "mis": "나의(복수)", "mismo": "같은 것", "mochila": "책가방", "momento": "순간, 잠깐", "mono": "귀여운(스페인 구어)", "montar": "타다", "mucha": "많은", "muchas": "많은", "mucho": "많이", "muero": "나는 죽겠다", "muy": "아주", "música": "음악", "mándame": "나에게 보내", "más": "더", "mí": "나", "mía": "나의 것", "mío": "내 것", "nada": "아무것도(De nada 천만에)", "nadar": "수영하다", "no": "아니, ~않다", "noche": "밤", "noches": "밤(인사)", "nombre": "이름", "nos": "우리를", "nuestro": "우리의", "ocho": "8, 여덟", "olvidado": "잊은", "pagar": "지불하다", "para": "~을 위해", "parque": "공원", "pasado": "보낸", "paso": "내가 보내다", "pensarlo": "그것을 생각하다", "perder": "놓치다", "perdido": "길을 잃은", "perdona": "미안해(반말)", "perdone": "실례합니다", "perro": "개", "pide": "빌어, 요청해", "pilla": "술래잡기(pilla pilla)", "playa": "해변", "poco": "조금", "podemos": "우리는 ~할 수 있다", "poner": "켜다, 놓다", "ponte": "입어, 신어", "por": "~으로, ~때문에", "pregunta": "질문", "preocuparte": "걱정하다", "preocupes": "걱정하다", "preparado": "준비한", "probar": "입어 보다", "profe": "선생님(구어)", "propósito": "일부러(a propósito)", "puede": "~할 수 있다", "puedes": "(너는) ~할 수 있다", "puedo": "(나는) ~할 수 있다", "puzle": "퍼즐", "que": "~하기를, ~인", "quedado": "남은, 잠든", "quedamos": "우리 머무르다", "quieres": "(너는) 원하다", "quiero": "(나는) 원하다, 사랑하다", "qué": "무엇, 정말", "recoge": "치워", "recojo": "데리러 가다", "recomiendas": "(너가) 추천하다", "regalo": "선물", "repetirlo": "그걸 반복하다", "reunión": "회의", "rico": "맛있는", "sabía": "알았다", "sacar": "꺼내다", "salud": "건배, 건강", "se": "(재귀) 자신을", "secreto": "비밀", "sed": "목마름", "seguro": "확실한", "semana": "주(week)", "ser": "~이 되다", "serio": "진지한", "sido": "~였다", "siento": "느끼다(Lo siento 미안)", "silencio": "조용히", "soy": "나는 ~이다", "suena": "들린다", "suerte": "행운", "sueño": "졸림, 꿈", "sé": "나는 안다", "sí": "응", "tal": "어떻게(qué tal 어때)", "tan": "그렇게", "tarde": "늦게", "tarjeta": "카드", "te": "너를, 너에게", "tele": "TV", "tengas": "(너가) 가지다", "tengo": "나는 가지고 있다", "terminado": "끝낸", "ti": "너", "tiempo": "시간, 날씨", "tipo": "종류", "tomar": "마시다", "tomaré": "내가 먹을게", "totalmente": "완전히", "trabajo": "일", "trayecto": "이동 경로", "triste": "슬픈", "tu": "너의", "turnos": "차례", "tus": "너의(복수)", "tío": "친구(스페인 구어)", "tú": "너", "un": "하나의", "una": "하나의", "vale": "좋아(스페인 구어)", "vamos": "가자, ~하자", "veo": "보다, 알다", "ver": "보다", "verdad": "진실(¿verdad? 그렇지?)", "viaje": "여행", "viendo": "보는 중", "viene": "(시간이) 맞다", "visto": "본", "voy": "나는 간다", "vuela": "날아가다", "vuelvo": "돌아오다", "y": "그리고", "ya": "이미, 이제", "yo": "나", "zapatos": "신발", "zumo": "주스(스페인)", "últimamente": "요즘"}, "ja": {"あげて": "들어(올려)", "あした": "내일", "あそぶ": "놀다", "あそぼう": "놀자", "あたま": "머리", "あと": "앞으로 ~만, 더", "あとで": "나중에", "あなた": "당신", "あらった": "씻었다", "ありがとう": "고마워", "あります": "있습니다", "いい": "좋은, 괜찮은", "いかが": "어떠세요", "いくら": "얼마", "いたい": "아프다", "いただき": "받아(공손)", "いただきます": "잘 먹겠습니다", "いちど": "한 번", "いっしょ": "함께", "いっぱい": "가득", "いつ": "언제", "いぬ": "개", "います": "있습니다, ~고 있어요", "いる": "있다, ~고 있다", "ううん": "아니", "うた": "노래", "うち": "우리 집", "うみ": "바다", "うん": "응", "え": "그림", "えんぴつ": "연필", "おいしい": "맛있다", "おきる": "일어나다", "おくれ": "늦다", "おすすめ": "추천", "おたんじょうび": "생일", "おっしゃる": "말씀하시다", "おなか": "배", "おにごっこ": "술래잡기", "おはよう": "좋은 아침", "おばあちゃん": "할머니", "おひるごはん": "점심밥", "おふろ": "목욕", "おめでとう": "축하해", "おもしろい": "재미있다, 웃기다", "おもちゃ": "장난감", "おやすみ": "잘 자", "おやつ": "간식", "おわった": "끝났다", "お仕事": "일, 직업(おしごと)", "お会計": "계산(おかいけい)", "お元気": "건강, 잘 지냄(おげんき)", "お大事": "몸조심(おだいじ)", "お昼": "점심(おひる)", "お時間": "시간(おじかん)", "お疲れ様": "수고하셨습니다(おつかれさま)", "お腹": "배(おなか)", "お茶": "차(おちゃ)", "お願い": "부탁(おねがい)", "か": "~까?(질문)", "かく": "그리다", "かくれんぼ": "숨바꼭질", "かけて": "(마음을) 쓰다", "かして": "빌려줘", "かぞえて": "세어 봐", "かたづけて": "치워", "かった": "이겼다", "かな": "~일까", "かなしい": "슬프다", "かばん": "가방", "から": "~에서, ~부터", "かわいい": "귀엽다", "かわいた": "말랐다", "かんぱい": "건배", "が": "~이/가", "がんばって": "힘내", "きます": "다녀오겠습니다(行ってきます)", "きみ": "너", "きょう": "오늘", "きょうりゅう": "공룡", "きらい": "싫어", "ぎゅって": "꼭(안아)", "ください": "주세요, ~해 주세요", "くつ": "신발", "くつした": "양말", "くつろいで": "편히 쉬어", "くれて": "~해 줘서", "くれる": "~해 줄래", "こうえん": "공원", "こと": "것, 일", "この": "이", "これ": "이것", "ころんじゃった": "넘어져 버렸다", "こわい": "무섭다", "こんにちは": "안녕하세요", "ございます": "~습니다(공손)", "ごめんね": "미안해", "ご出身": "출신(ごしゅっしん)", "ご家族": "가족(ごかぞく)", "ご連絡": "연락(ごれんらく)", "さむい": "춥다", "されて": "하시고", "しかたない": "어쩔 수 없다", "しずか": "조용", "した": "했다", "しつもん": "질문", "して": "해서, 해 줘", "しない": "하지 않다", "しないで": "~하지 마세요", "しました": "했습니다", "します": "합니다", "しゅくだい": "숙제", "しよう": "하자", "しんぱい": "걱정", "じかん": "시간", "じゃ": "~이(아니다)", "じゅんばん": "순서", "じゅんび": "준비", "すいえい": "수영", "すいた": "고프다(배가)", "すき": "좋아", "すぐ": "금방", "すごく": "엄청", "すごして": "보내세요", "すみません": "죄송합니다, 실례합니다", "する": "하다", "ずるい": "치사해", "そう": "~것 같다, 그렇게", "そと": "밖", "それ": "그것", "ただいま": "다녀왔습니다", "たのしい": "즐겁다", "たのしかった": "즐거웠다", "だ": "~이다", "だいじょうぶ": "괜찮아", "だいすき": "정말 좋아", "だけ": "~만", "だね": "~구나", "だよ": "~야", "ちゃう": "~해 버리다", "ちょうだい": "줘", "ちょっと": "잠깐, 좀", "つかおう": "쓰자", "つけて": "조심해(気をつけて)", "つまらない": "변변치 않은", "てつだう": "돕다", "で": "~에서, ~로", "できた": "됐다, 했다", "できます": "할 수 있습니다", "でした": "~였습니다", "です": "~입니다", "でも": "~라도", "と": "~와", "とても": "매우", "ともだち": "친구", "どう": "어떻게, 어때", "どういう": "어떤", "どういたしまして": "천만에요", "どうぞ": "자, 어서", "どうも": "정말", "どこ": "어디", "どちら": "어디, 어느 쪽", "どんな": "어떤", "ない": "~않다", "なさい": "~하세요", "なって": "되어", "なに": "무엇", "なまえ": "이름", "ならって": "배우고", "に": "~에, ~에게", "にじ": "무지개", "ね": "~지, ~네", "ねかせて": "재워 줘", "ねがいごと": "소원", "ねこ": "고양이", "ねむい": "졸리다", "の": "~의, ~것", "のど": "목", "のれる": "탈 수 있다", "は": "~은/는", "はいて": "신어", "はじめまして": "처음 뵙겠습니다", "はみがき": "양치질", "ばんごはん": "저녁밥", "ひみつ": "비밀", "ひらいて": "펴", "ふって": "내리고", "ほっと": "안심", "ましょう": "~할까요", "また": "또", "まったく": "완전히", "まって": "기다려", "まで": "~까지", "むずかしい": "어렵다", "も": "~도", "もう": "이제, 더", "もっと": "더", "もどる": "돌아오다", "もの": "것", "もらえます": "~해 받을 수 있나요", "やっぱり": "역시", "やる": "하다", "ゆっくり": "천천히, 느긋하게", "よ": "~야", "よう": "야!(친근한 인사)", "よかった": "다행이다, 잘됐다", "よく": "잘, 자주", "よろしく": "잘 부탁해요", "りんご": "사과", "わかった": "알았다", "わかります": "압니다", "わかりません": "모르겠습니다", "わざと": "일부러", "わすれた": "잊었다", "わたし": "나", "わたしたち": "우리", "を": "~을/를", "アイス": "아이스크림", "カンガルー": "캥거루", "カード": "카드", "クレヨン": "크레파스", "ココ": "코코(이름)", "ゴミ": "쓰레기", "サッカー": "축구", "ジュース": "주스", "チーム": "팀", "テレビ": "텔레비전", "トイレ": "화장실", "バイバイ": "바이바이", "バス": "버스", "パズル": "퍼즐", "ブロッコリー": "브로콜리", "プレゼント": "선물", "ペコペコ": "배고픈 모양", "ママ": "엄마", "ミス": "실수", "ミナ": "미나(이름)", "メッセージ": "메시지", "メール": "이메일", "一度": "한 번(いちど)", "一杯": "한 잔(いっぱい)", "一緒": "함께(いっしょ)", "五分": "5분(ごふん)", "今": "지금(いま)", "今夜": "오늘 밤(こんや)", "今日": "오늘(きょう)", "任せて": "맡겨(まかせて)", "休んで": "쉬어(やすんで)", "会議": "회의(かいぎ)", "体調": "몸 상태(たいちょう)", "何": "무엇(なに/なん)", "何時": "몇 시(なんじ)", "何曜日": "무슨 요일(なんようび)", "作る": "만들다(つくる)", "信じられない": "믿을 수 없어(しんじられない)", "元気": "잘 지냄, 건강(げんき)", "先生": "선생님(せんせい)", "八さい": "여덟 살(はっさい)", "冗談": "농담(じょうだん)", "写真": "사진(しゃしん)", "出して": "내놔, 버려(だして)", "十": "10, 열(じゅう)", "同じ": "같은(おなじ)", "同感": "같은 생각(どうかん)", "変更": "변경(へんこう)", "夜": "밤(よる)", "天気": "날씨(てんき)", "好き": "좋아함(すき)", "家": "집(いえ)", "寝る": "자다(ねる)", "寝坊": "늦잠(ねぼう)", "少し": "조금(すこし)", "帰って": "돌아가(かえって)", "待って": "기다려(まって)", "後で": "나중에(あとで)", "意味": "의미(いみ)", "手": "손(て)", "手伝い": "도움(てつだい)", "手伝って": "도와(てつだって)", "手紙": "편지(てがみ)", "払えます": "낼 수 있어요(はらえます)", "持ち帰り": "포장(もちかえり)", "撮って": "찍어(とって)", "教えて": "알려 줘(おしえて)", "旅行": "여행(りょこう)", "日程": "일정(にってい)", "早い": "빠르다(はやい)", "時間": "시간(じかん)", "晩ごはん": "저녁밥(ばんごはん)", "書いた": "썼다(かいた)", "書く": "쓰다(かく)", "最近": "요즘(さいきん)", "本": "책(ほん)", "本当": "정말(ほんとう)", "来ました": "왔습니다(きました)", "楽しかった": "즐거웠다(たのしかった)", "歩いて": "걸어서(あるいて)", "気": "마음, 신경(き)", "洗濯": "빨래(せんたく)", "片付ける": "치우다(かたづける)", "疲れた": "지쳤다(つかれた)", "確認": "확인(かくにん)", "私": "나(わたし)", "経つ": "(시간이) 지나다(たつ)", "考え": "생각(かんがえ)", "考えさせて": "생각하게 해 줘(かんがえさせて)", "自転車": "자전거(じてんしゃ)", "行かない": "안 갈래?(いかない)", "行きたい": "가고 싶다(いきたい)", "行く": "가다(いく)", "行けます": "갈 수 있어요(いけます)", "行って": "가서(いって)", "見た": "봤다(みた)", "見て": "봐(みて)", "見なかった": "못 봤어?(みなかった)", "言って": "말해(いって)", "試着": "입어 보기(しちゃく)", "話して": "말해(はなして)", "話そう": "이야기하자(はなそう)", "誕生日": "생일(たんじょうび)", "買い物": "장보기(かいもの)", "迎え": "마중(むかえ)", "迷いました": "헤맸습니다(まよいました)", "送ります": "보내겠습니다(おくります)", "通勤": "출퇴근(つうきん)", "週末": "주말(しゅうまつ)", "遅れ": "늦음(おくれ)", "運動": "운동(うんどう)", "道": "길(みち)", "都合": "형편(つごう)", "鍵": "열쇠(かぎ)", "雨": "비(あめ)", "電話": "전화(でんわ)", "韓国": "한국(かんこく)", "音楽": "음악(おんがく)", "頑張って": "힘내(がんばって)", "食べたい": "먹고 싶다(たべたい)", "食べて": "먹어(たべて)", "食べました": "먹었습니다(たべました)", "食べよう": "먹자(たべよう)", "飲み": "마시러(のみ)", "駅": "역(えき)"}};
+const JAEXTRA={"私":"わたし","名前":"なまえ","犬":"いぬ","猫":"ねこ","明日":"あした","一緒":"いっしょ","遊ぼう":"あそぼう","遊ぶ":"あそぶ","大丈夫":"だいじょうぶ","大好き":"だいすき","嫌い":"きらい","美味しい":"おいしい","空いた":"すいた","喉":"のど","渇いた":"かわいた","乾いた":"かわいた","眠い":"ねむい","質問":"しつもん","分かった":"わかった","分かりません":"わかりません","分かります":"わかります","友達":"ともだち","絵":"え","描く":"かく","鉛筆":"えんぴつ","貸して":"かして","手伝う":"てつだう","順番":"じゅんばん","出来た":"できた","悲しい":"かなしい","楽しい":"たのしい","転んじゃった":"ころんじゃった","洗った":"あらった","歯磨き":"はみがき","宿題":"しゅくだい","終わった":"おわった","外":"そと","寒い":"さむい","降って":"ふって","鞄":"かばん","準備":"じゅんび","静か":"しずか","上げて":"あげて","挙げて":"あげて","開いて":"ひらいて","お昼ご飯":"おひるごはん","昼ご飯":"ひるごはん","秘密":"ひみつ","勝った":"かった","態と":"わざと","寝かせて":"ねかせて","又":"また","林檎":"りんご","晩御飯":"ばんごはん","晩ご飯":"ばんごはん","玩具":"おもちゃ","片付けて":"かたづけて","靴下":"くつした","靴":"くつ","履いて":"はいて","起きる":"おきる","お風呂":"おふろ","使おう":"つかおう","鬼ごっこ":"おにごっこ","数えて":"かぞえて","可愛い":"かわいい","虹":"にじ","歌":"うた","水泳":"すいえい","習って":"ならって","乗れる":"のれる","頭":"あたま","痛い":"いたい","何処":"どこ","恐竜":"きょうりゅう","海":"うみ","難しい":"むずかしい","怖い":"こわい","忘れた":"わすれた","戻る":"もどる","君":"きみ","公園":"こうえん","心配":"しんぱい","お婆ちゃん":"おばあちゃん","願い事":"ねがいごと","今日":"きょう","八歳":"はっさい","8歳":"はっさい","5分":"ごふん","10":"じゅう","御免ね":"ごめんね","有難う":"ありがとう","お休みなさい":"おやすみなさい","お早う":"おはよう","誕生日":"たんじょうび","お誕生日":"おたんじょうび","時間":"じかん","天気":"てんき","先生":"せんせい","雨":"あめ","手":"て","本":"ほん","見て":"みて","行って":"いって","食べて":"たべて","食べたい":"たべたい","食べよう":"たべよう","書く":"かく","書いた":"かいた","手紙":"てがみ","自転車":"じてんしゃ","言って":"いって","見た":"みた","一度":"いちど","お腹":"おなか","何":"なに"};
+const USERS=[{n:"규빈",c:"#2f6bff",e:"🐬"},{n:"가람",c:"#ff8a1f",e:"🦊"},{n:"재일",c:"#17b26a",e:"🦁"}];
+const LANGS={en:{name:"English",ko:"영어",f:"🇺🇸🇬🇧🇦🇺",i:2},es:{name:"Español",ko:"스페인어 (스페인)",f:"🇪🇸",i:4},ja:{name:"日本語",ko:"일본어",f:"🇯🇵",i:5}};
+const REG={us:["🇺🇸","미국식","en-US"],uk:["🇬🇧","영국식","en-GB"],au:["🇦🇺","호주식","en-AU"]};
+const STAGES=[[0,10],[10,30],[30,60],[60,100]];
+const PTS=50,QPTS=30,KEY="talk100-v1";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let S={users:{}};
+try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let cur={u:null,lang:null,tab:"learn",stage:0,pos:0,list:null,mode:"learn"};
+const U=()=>{const n=cur.u;S.users[n]=S.users[n]||{pts:0,lv:n==="재일"?"adult":"kids",p:{}};return S.users[n]};
+const P=(lang,lv)=>{const u=U(),k=lang+"-"+(lv||u.lv);u.p[k]=u.p[k]||{d:{},f:{}};return u.p[k]};
+const rows=()=>DATA[U().lv];
+const txt=(r,l)=>l==="ja"?r[5].replace(/ /g,""):r[LANGS[l].i];
+const toks=(r,l)=>(l==="ja"?r[5]:r[LANGS[l].i]).split(" ");
+const keyOf=(w,l)=>l==="ja"?w.replace(/[、。！？]/g,""):l==="es"?w.replace(/[¡!¿?.,]/g,"").toLowerCase():w.replace(/[^\w'-]/g,"").toLowerCase();
+const voiceLang=(r,l)=>l==="en"?REG[r[3]][2]:l==="es"?"es-ES":"ja-JP";
+
+/* ---------- speech out ---------- */
+let voices=[];const loadV=()=>{try{voices=speechSynthesis.getVoices()}catch(e){}};
+if("speechSynthesis" in window){loadV();speechSynthesis.onvoiceschanged=loadV}
+function say(text,lang,rate){
+  if(!("speechSynthesis" in window))return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=lang;
+  const v=voices.find(v=>v.lang.replace("_","-")===lang)||voices.find(v=>v.lang.startsWith(lang.slice(0,2)));
+  if(v)u.voice=v;u.rate=rate||(U().lv==="kids"?.85:.95);speechSynthesis.speak(u)}catch(e){}
+}
+
+/* ---------- matching ---------- */
+const EXP={"i'm":"i am","it's":"it is","let's":"let us","don't":"do not","can't":"cannot","can not":"cannot","i'll":"i will","that's":"that is","what's":"what is","you're":"you are","we're":"we are","isn't":"is not","didn't":"did not","dog's":"dogs","g'day":"good day","okay":"ok","mom":"mum","tv":"t v"};
+const NUM={"5":"five","8":"eight","10":"ten","0":"zero","1":"one","2":"two","3":"three","4":"four","6":"six","7":"seven","9":"nine"};
+const ESNUM={"5":"cinco","8":"ocho","10":"diez"};
+let JAMAP=null;
+function jaMap(){if(JAMAP)return JAMAP;const m={...JAEXTRA};
+  for(const[k,v]of Object.entries(GL.ja)){const r=v.match(/\(([^)/]+)/);if(r&&/[一-鿿]/.test(k))m[k]=r[1]}
+  JAMAP=Object.entries(m).sort((a,b)=>b[0].length-a[0].length);return JAMAP}
+function norm(s,l){
+  s=s.toLowerCase().normalize("NFKC");
+  if(l==="ja"){s=s.replace(/[\s、。！？!?,.「」・ー〜~]/g,"");
+    for(const[k,v]of jaMap())s=s.split(k).join(v);
+    s=s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));return s.split("")}
+  s=s.replace(/[’‘]/g,"'").replace(/-/g," ");
+  if(l==="es")s=s.normalize("NFD").replace(/[̀-ͯ]/g,"");
+  s=s.replace(/[^\p{L}\p{N}' ]/gu," ");
+  let w=s.split(/\s+/).filter(Boolean);
+  if(l==="en"){w=w.map(x=>NUM[x]||x).join(" ");for(const[k,v]of Object.entries(EXP))w=(" "+w+" ").split(" "+k+" ").join(" "+v+" ").trim();w=w.split(" ")}
+  if(l==="es")w=w.map(x=>ESNUM[x]||x);
+  return w.map(x=>x.replace(/'/g,""))}
+function lev(a,b){const d=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+function score(target,heard,l){const a=norm(target,l),b=norm(heard,l);const m=Math.max(a.length,b.length)||1;return 1-lev(a,b)/m}
+const PASS=()=>({en:U().lv==="kids"?.7:.75,es:U().lv==="kids"?.7:.75,ja:U().lv==="kids"?.6:.65}[cur.lang]);
+
+/* ---------- speech in ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+function listen(r,onDone){
+  const fb=$("#fb"),mic=$("#mic");
+  if(!SR){noMic("이 브라우저는 음성 인식을 지원하지 않아요. 아이폰·아이패드 Safari로 열어 주세요.");return}
+  try{speechSynthesis.cancel()}catch(e){}
+  if(rec){try{rec.abort()}catch(e){}rec=null;mic.classList.remove("rec");return}
+  rec=new SR();rec.lang=voiceLang(r,cur.lang);rec.interimResults=true;rec.maxAlternatives=5;rec.continuous=false;
+  let best={s:0,t:""},got=false;const target=txt(r,cur.lang);
+  mic.classList.add("rec");fb.className="fb info";fb.innerHTML='<div class="big">듣고 있어요… 🎧</div><div class="heard">문장을 또박또박 말해 보세요</div>';
+  rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const res=e.results[i];
+    for(let j=0;j<res.length;j++){const t=res[j].transcript,sc=score(target,t,cur.lang);if(sc>best.s||!best.t)best={s:sc,t}}
+    got=true;fb.querySelector(".heard")&&(fb.querySelector(".heard").textContent="“"+best.t+"”")}};
+  rec.onerror=e=>{mic.classList.remove("rec");rec=null;
+    if(e.error==="not-allowed"||e.error==="service-not-allowed")noMic("마이크 사용이 막혀 있어요. 설정 › Safari › 마이크 허용, 그리고 설정 › Siri 켜기를 확인해 주세요.");
+    else if(e.error==="no-speech"){fb.className="fb no";fb.innerHTML='<div class="big">잘 안 들렸어요 🙉</div><div class="heard">마이크 버튼을 누르고 조금 더 크게 말해 보세요</div>'}
+    else noMic("음성 인식 오류("+esc(e.error)+")가 났어요.")};
+  rec.onend=()=>{mic.classList.remove("rec");const was=rec;rec=null;if(!was)return;if(got)onDone(best);
+    else if(fb.classList.contains("info")){fb.className="fb no";fb.innerHTML='<div class="big">잘 안 들렸어요 🙉</div><div class="heard">다시 한 번 말해 보세요</div>'}};
+  try{rec.start()}catch(e){mic.classList.remove("rec");rec=null;noMic("마이크를 시작하지 못했어요.")}
+}
+function noMic(msg){const fb=$("#fb");fb.className="fb info";
+  fb.innerHTML='<div class="heard">'+esc(msg)+'</div><div class="row"><button class="btn ghost" id="manual">✋ 어른이 듣고 확인했어요 → 통과</button></div>';
+  $("#manual").onclick=()=>complete(1,"(직접 확인)")}
+
+/* ---------- progress ---------- */
+const doneN=(i,lang,lv)=>P(lang||cur.lang,lv).d[i]||0;
+const stageDone=(s,lang,lv)=>{let n=0;for(let i=STAGES[s][0];i<STAGES[s][1];i++)if(doneN(i,lang,lv))n++;return n};
+const unlocked=s=>s===0||stageDone(s-1)===STAGES[s-1][1]-STAGES[s-1][0];
+const totalDone=(lang,lv)=>Object.keys(P(lang,lv).d).length;
+function addPts(n){U().pts+=n;save();$("#pts").textContent="⭐ "+U().pts}
+
+/* ---------- screens ---------- */
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));window.scrollTo(0,0)}
+function renderUsers(){
+  $("#users").innerHTML=USERS.map(u=>{const d=S.users[u.n];return `<button class="ucard" data-u="${esc(u.n)}"><div class="av" style="background:${u.c}">${u.e}</div><b>${esc(u.n)}</b><small>⭐ ${d?d.pts:0}</small></button>`}).join("");
+  document.querySelectorAll(".ucard").forEach(b=>b.onclick=()=>{cur.u=b.dataset.u;U();save();renderLangs();show("sLangs")});
+}
+function renderLangs(){
+  $("#hiName").textContent=cur.u+", 어떤 언어로 말해 볼까?";
+  document.querySelectorAll("#lvSeg button").forEach(b=>{b.classList.toggle("on",b.dataset.lv===U().lv);b.onclick=()=>{U().lv=b.dataset.lv;save();renderLangs()}});
+  $("#langs").innerHTML=Object.entries(LANGS).map(([k,v])=>`<button class="lcard" data-l="${k}"><span class="f">${v.f}</span><span><b>${v.name}</b><small>${v.ko}</small></span><span class="pc">${totalDone(k)}/100</span></button>`).join("");
+  document.querySelectorAll(".lcard").forEach(b=>b.onclick=()=>{cur.lang=b.dataset.l;cur.tab="learn";
+    let s=0;while(s<3&&unlocked(s+1)&&stageDone(s)===STAGES[s][1]-STAGES[s][0])s++;cur.stage=s;
+    const [a,z]=STAGES[s];cur.pos=0;for(let i=a;i<z;i++)if(!doneN(i)){cur.pos=i-a;break}
+    openApp()});
+}
+function openApp(){show("sApp");$("#who").textContent=cur.u+" · "+LANGS[cur.lang].f+" "+(U().lv==="kids"?"초등":"성인");$("#pts").textContent="⭐ "+U().pts;tab(cur.tab)}
+function tab(t){cur.tab=t;document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+  if(rec){try{rec.abort()}catch(e){}rec=null}
+  ({learn:learn,review:review,quiz:quiz,stats:stats})[t]();window.scrollTo(0,0)}
+
+/* ---------- learn ---------- */
+function learn(){const [a,z]=STAGES[cur.stage];cur.mode="learn";cur.list=[];for(let i=a;i<z;i++)cur.list.push(i);
+  if(cur.pos>=cur.list.length)cur.pos=0;renderCard()}
+function stageBar(){return `<div class="stages">${STAGES.map((st,s)=>{const n=st[1]-st[0],d=stageDone(s),lk=!unlocked(s);
+  return `<button class="st ${s===cur.stage?"on":""} ${lk?"lock":""}" data-s="${s}"><b>${lk?"🔒 ":""}${s+1}단계</b>${d}/${n}<div class="bar"><i style="width:${d/n*100}%"></i></div></button>`}).join("")}</div>`}
+function renderCard(){
+  const rs=rows(),i=cur.list[cur.pos],r=rs[i],l=cur.lang,d=doneN(i);
+  const others=Object.keys(LANGS).filter(k=>k!==l);
+  const reg=l==="en"?`${REG[r[3]][0]} ${REG[r[3]][1]} · `:"";
+  $("#view").innerHTML=(cur.mode==="learn"?stageBar():`<h2 class="sec" style="margin-top:4px">🔁 복습 ${cur.pos+1}/${cur.list.length}</h2>`)+
+  `<div class="card">
+    <div class="meta"><span>${reg}${i+1}번 문장</span><span class="done-badge">${d?"✅ "+d+"번 완성":""}</span></div>
+    <div class="pic" aria-hidden="true">${r[0]}</div>
+    <div class="sent ${l}" id="sent">${toks(r,l).map((w,k)=>`<button class="w" data-k="${k}">${esc(w)}</button>`).join("")}</div>
+    <div class="mean hide" id="mean">${esc(r[1])}</div>
+    <div class="acts">
+      <button class="ab" id="play"><span>🔊</span>전체 듣기</button>
+      <button class="mic" id="mic"><span>🎤</span>말하기</button>
+      <button class="ab" id="mbtn"><span>💡</span>뜻 보기</button>
+    </div>
+    <div class="acts" style="grid-template-columns:1fr;margin-top:10px"><button class="ab" id="slow" style="min-height:48px;flex-direction:row;gap:6px;justify-content:center"><span style="font-size:20px">🐢</span>천천히 듣기</button></div>
+    <div class="fb" id="fb"></div>
+    <div class="sim"><h3>🌏 다른 언어의 비슷한 문장</h3>${others.map(k=>{const rr=r,lg=k==="en"?REG[r[3]][2]:k==="es"?"es-ES":"ja-JP";
+      return `<div class="sl"><span class="f">${k==="en"?REG[r[3]][0]:LANGS[k].f}</span><p>${esc(txt(rr,k))}</p><button data-say="${k}" aria-label="듣기">🔊</button></div>`}).join("")}</div>
+  </div>
+  <div class="nav"><button id="prev" ${cur.pos===0?"disabled":""}>◀ 이전</button><b>${cur.pos+1} / ${cur.list.length}</b><button id="next" ${cur.pos===cur.list.length-1?"disabled":""}>다음 ▶</button></div>`;
+  document.querySelectorAll(".st").forEach(b=>b.onclick=()=>{const s=+b.dataset.s;if(!unlocked(s)){flash("앞 단계 문장을 모두 완성하면 열려요 🔒");return}cur.stage=s;cur.pos=0;learn()});
+  document.querySelectorAll(".w").forEach(b=>b.onclick=()=>word(toks(r,l)[+b.dataset.k],r,b));
+  $("#play").onclick=()=>say(txt(r,l),voiceLang(r,l));
+  $("#slow").onclick=()=>say(txt(r,l),voiceLang(r,l),.6);
+  $("#mbtn").onclick=()=>{const m=$("#mean");m.classList.toggle("hide");$("#mbtn").lastChild.textContent=m.classList.contains("hide")?"뜻 보기":"뜻 숨기기"};
+  $("#mic").onclick=()=>listen(r,res=>judge(res));
+  document.querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>{const k=b.dataset.say;say(txt(r,k),k==="en"?REG[r[3]][2]:k==="es"?"es-ES":"ja-JP")});
+  $("#prev").onclick=()=>{cur.pos--;renderCard()};$("#next").onclick=()=>{cur.pos++;renderCard()};
+}
+const lastHeard={};
+function judge(res){const i=cur.list[cur.pos];lastHeard[i]=res.t;const pct=Math.round(res.s*100);
+  if(res.s>=PASS())complete(res.s,res.t);
+  else{const p=P(cur.lang);p.f[i]=(p.f[i]||0)+1;save();const fb=$("#fb");fb.className="fb no";
+    fb.innerHTML=`<div class="big">거의 다 왔어요! ${pct}% 💪</div><div class="heard">들린 말: “${esc(res.t)}”</div><div class="row"><button class="btn ghost" id="again">🔊 다시 듣고</button><button class="btn" id="retry">🎤 다시 말하기</button></div>`;
+    $("#again").onclick=()=>$("#play").click();$("#retry").onclick=()=>$("#mic").click()}}
+function complete(s,heard){const i=cur.list[cur.pos],p=P(cur.lang);p.d[i]=(p.d[i]||0)+1;p.t=p.t||{};p.t[i]=Date.now();addPts(PTS);
+  const wasLast=cur.mode==="learn"&&stageDone(cur.stage)===STAGES[cur.stage][1]-STAGES[cur.stage][0]&&p.d[i]===1;
+  const fb=$("#fb");fb.className="fb ok";
+  fb.innerHTML=`<div class="big"><span class="pop">🎉 +${PTS}점!</span></div><div class="heard">${heard?"들린 말: “"+esc(heard)+"”":""}${s<1?" · "+Math.round(s*100)+"%":""}</div>
+  ${wasLast&&cur.stage<3?`<div class="big" style="margin-top:6px">🔓 ${cur.stage+2}단계가 열렸어요!</div>`:""}
+  <div class="row">${cur.pos<cur.list.length-1?'<button class="btn" id="go">다음 문장 ▶</button>':wasLast&&cur.stage<3?'<button class="btn" id="nx">'+(cur.stage+2)+'단계 시작 ▶</button>':""}</div>`;
+  $(".meta .done-badge").textContent="✅ "+p.d[i]+"번 완성";
+  if($("#go"))$("#go").onclick=()=>{cur.pos++;renderCard()};
+  if($("#nx"))$("#nx").onclick=()=>{cur.stage++;cur.pos=0;learn()};
+  if(cur.mode==="learn")document.querySelector(".stages").outerHTML=stageBar(),document.querySelectorAll(".st").forEach(b=>b.onclick=()=>{const s2=+b.dataset.s;if(!unlocked(s2)){flash("앞 단계 문장을 모두 완성하면 열려요 🔒");return}cur.stage=s2;cur.pos=0;learn()});
+}
+function flash(m){const fb=$("#fb");if(!fb)return;fb.className="fb info";fb.innerHTML='<div class="heard">'+esc(m)+'</div>'}
+let shW="",shL="";
+function word(w,r,btn){const l=cur.lang,k=keyOf(w,l);shW=k;shL=voiceLang(r,l);
+  document.querySelectorAll(".w").forEach(b=>b.classList.remove("hl"));btn.classList.add("hl");
+  $("#shW").textContent=k;$("#shM").textContent=GL[l][k]||"뜻 정보 없음";$("#sheet").classList.add("on");say(k,shL)}
+$("#shPlay").onclick=()=>say(shW,shL,.8);
+$("#shClose").onclick=$("#sheet").onclick=e=>{if(e.target.id==="sheet"||e.target.id==="shClose"){$("#sheet").classList.remove("on");document.querySelectorAll(".w").forEach(b=>b.classList.remove("hl"))}};
+
+/* ---------- review ---------- */
+function review(){const p=P(cur.lang),rs=rows();
+  const ids=rs.map((_,i)=>i).filter(i=>p.d[i]||p.f[i]).sort((a,b)=>((p.d[a]||0)-(p.f[a]||0)*.5)-((p.d[b]||0)-(p.f[b]||0)*.5));
+  if(!ids.length){$("#view").innerHTML='<h2 class="sec">🔁 복습</h2><div class="empty">아직 복습할 문장이 없어요.<br>학습에서 문장을 말해 보면 여기에 모여요!</div>';return}
+  $("#view").innerHTML=`<h2 class="sec" style="margin-top:4px">🔁 복습 — 덜 연습한 문장부터</h2>
+  <div class="row" style="display:flex;gap:10px;margin-bottom:14px"><button class="btn" id="rvAll">▶ 순서대로 복습 (${ids.length}개)</button></div>
+  <div class="list">${ids.map((i,k)=>`<button class="li" data-k="${k}"><span class="e">${rs[i][0]}</span><span class="t"><b>${esc(txt(rs[i],cur.lang))}</b><small>${esc(rs[i][1])}</small></span><span class="c">${p.d[i]?"✅ "+p.d[i]:"✖ "+p.f[i]}</span></button>`).join("")}</div>`;
+  const go=k=>{cur.mode="review";cur.list=ids;cur.pos=k;renderCard();window.scrollTo(0,0)};
+  $("#rvAll").onclick=()=>go(0);document.querySelectorAll(".li").forEach(b=>b.onclick=()=>go(+b.dataset.k));
+}
+
+/* ---------- quiz ---------- */
+let Q=null;
+const QWAIT=30*60*1000;
+const qKey=()=>cur.u+"|"+cur.lang+"|"+U().lv;
+function quizGate(p,doneIds){
+  if(!doneIds.length)return{ok:false,msg:"아직 완성한 문장이 없어요.",sub:"학습에서 문장을 하나라도 말해서 완성하면 퀴즈가 열려요!"};
+  const z=p.qz;if(!z)return{ok:true};
+  const fresh=doneIds.filter(i=>!z.known.includes(i)).length;
+  const left=z.at+QWAIT-Date.now();
+  const mm=Math.ceil(left/60000);
+  if(left>0&&!fresh)return{ok:false,msg:`⏳ ${mm}분 뒤에 열리고, 새 문장도 배워야 해요`,sub:"퀴즈를 열려면 새 문장 1개 이상 완성 + 지난 퀴즈 후 30분이 모두 필요해요.",wait:true};
+  if(left>0)return{ok:false,msg:`⏳ ${mm}분 뒤에 열려요`,sub:`새로 배운 문장 ${fresh}개 준비 완료! 시간만 지나면 돼요.`,wait:true};
+  if(!fresh)return{ok:false,msg:"🔒 새 문장을 배우면 열려요",sub:"지난 퀴즈 뒤로 새로 완성한 문장이 아직 없어요. 학습에서 새 문장을 완성해 보세요."};
+  return{ok:true};
+}
+let qTimer=null;
+function quiz(){const p=P(cur.lang),rs=rows();clearInterval(qTimer);
+  if(Q&&Q.key===qKey()&&Q.n<Q.qs.length){askQ();return}
+  const pool=rs.map((_,i)=>i).filter(i=>p.d[i]);
+  const g=quizGate(p,pool);
+  if(!g.ok){$("#view").innerHTML=`<h2 class="sec" style="margin-top:4px">🧩 퀴즈</h2><div class="card" style="text-align:center"><div class="pic">🧩</div><h1 style="font-size:26px">${g.msg}</h1><p class="lead" style="margin:0">${g.sub}</p>
+    <p class="note">완성한 문장 ${pool.length}개 · 정답 1개당 ⭐${QPTS}점</p><button class="btn" id="qgo">📘 학습하러 가기</button></div>`;
+    $("#qgo").onclick=()=>tab("learn");if(g.wait)qTimer=setInterval(()=>{if(cur.tab==="quiz")quiz();else clearInterval(qTimer)},30000);return}
+  const sh=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  const qs=sh(pool).slice(0,Math.min(10,pool.length)).map((i,n)=>{
+    const near=rs.map((_,j)=>j).filter(j=>j!==i&&(pool.includes(j)||Math.abs(j-i)<15));
+    return{i,type:n%2?"listen":"read",opts:sh([i,...sh(near).slice(0,3)])}});
+  Q={key:qKey(),qs,n:0,ok:0,known:pool.slice(),note:`완성한 문장 ${pool.length}개 중에서 ${qs.length}문제`};askQ()}
+function finishQuiz(){const p=P(cur.lang);p.qz={at:Date.now(),known:Q.known};save()}
+function askQ(){const rs=rows(),l=cur.lang;while(Q.n<Q.qs.length&&Q.qs[Q.n].done)Q.n++;
+  if(Q.n>=Q.qs.length){if(!Q.saved){Q.saved=1;finishQuiz()}$("#view").innerHTML=`<div class="card" style="text-align:center"><div class="pic">${Q.ok>=Q.qs.length*.8?"🏆":"🌱"}</div><h1>${Q.ok} / ${Q.qs.length} 정답!</h1><p class="lead">⭐ ${Q.ok*QPTS}점을 받았어요</p><p class="lead" style="margin-top:-12px">다음 퀴즈는 30분 뒤, 새 문장을 배우면 열려요</p><button class="btn" id="qa">📘 새 문장 배우러 가기</button></div>`;$("#qa").onclick=()=>tab("learn");return}
+  const q=Q.qs[Q.n],r=rs[q.i];
+  $("#view").innerHTML=`<div class="qh"><span>🧩 퀴즈 ${Q.n+1}/${Q.qs.length}</span><span>정답 ${Q.ok}</span></div><div class="card">
+  ${q.type==="read"?`<div class="pic">${r[0]}</div><p style="text-align:center;font-size:22px;font-weight:800;margin:0">“${esc(r[1])}”</p><p style="text-align:center;color:var(--sub);margin:4px 0 0">${LANGS[l].ko}로 알맞은 문장은?</p>`
+  :`<div style="text-align:center"><button class="mic" id="ql" style="margin:10px auto;background:var(--blue);box-shadow:0 6px 0 #1d47b3"><span>🔊</span>듣기</button></div><p style="text-align:center;color:var(--sub);margin:4px 0 0">들은 문장의 뜻은?</p>`}
+  <div class="opts">${q.opts.map(o=>`<button class="opt" data-o="${o}">${esc(q.type==="read"?txt(rs[o],l):rs[o][0]+" "+rs[o][1])}</button>`).join("")}</div><div class="fb" id="fb"></div></div>
+  <p class="note">${esc(Q.note)} · 정답 1개당 ⭐${QPTS}점</p>`;
+  if($("#ql")){$("#ql").onclick=()=>say(txt(r,l),voiceLang(r,l));setTimeout(()=>say(txt(r,l),voiceLang(r,l)),250)}
+  document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(q.done)return;q.done=1;const ok=+b.dataset.o===q.i;
+    document.querySelectorAll(".opt").forEach(x=>{if(+x.dataset.o===q.i)x.classList.add("right")});if(!ok)b.classList.add("wrong");
+    if(ok){Q.ok++;addPts(QPTS)}
+    const fb=$("#fb");fb.className="fb "+(ok?"ok":"no");fb.innerHTML=`<div class="big">${ok?"⭕ 정답! +"+QPTS:"❌ 아쉬워요"}</div><div class="heard">${esc(txt(r,l))}</div><div class="row"><button class="btn ghost" id="qp">🔊</button><button class="btn" id="qn">다음 ▶</button></div>`;
+    say(txt(r,l),voiceLang(r,l));$("#qp").onclick=()=>say(txt(r,l),voiceLang(r,l));$("#qn").onclick=()=>{Q.n++;askQ()}});
+}
+
+/* ---------- stats ---------- */
+function stats(){const u=U(),rs=rows(),p=P(cur.lang);
+  const reps=Object.values(p.d).reduce((a,b)=>a+b,0),fails=Object.values(p.f).reduce((a,b)=>a+b,0);
+  const acc=reps+fails?Math.round(reps/(reps+fails)*100):0;
+  const lvName=lv=>lv==="kids"?"초등":"성인";
+  $("#view").innerHTML=`<h2 class="sec" style="margin-top:4px">📊 ${esc(cur.u)}의 학습현황</h2>
+  <div class="kpis"><div class="kpi"><b>⭐${u.pts}</b><small>전체 포인트</small></div><div class="kpi"><b>${totalDone(cur.lang)}<span style="font-size:15px">/100</span></b><small>${LANGS[cur.lang].ko} 완성 문장</small></div><div class="kpi"><b>${acc}%</b><small>말하기 성공률</small></div></div>
+  <h3 class="sec">${LANGS[cur.lang].f} ${LANGS[cur.lang].ko} · ${lvName(u.lv)} 단계별</h3>
+  ${STAGES.map((st,s)=>{const n=st[1]-st[0],d=stageDone(s);return `<div class="lrow"><div class="h"><span>${unlocked(s)?"":"🔒 "}${s+1}단계 (${n}문장)</span><span>${d}/${n}</span></div><div class="meter"><i style="width:${d/n*100}%"></i></div></div>`}).join("")}
+  <h3 class="sec">문장별 완성 횟수 <small style="color:var(--sub);font-weight:400">— 눌러서 연습</small></h3>
+  <div class="grid">${rs.map((_,i)=>{const c=p.d[i]||0;return `<button class="cell ${c>=3?"c3":c===2?"c2":c===1?"c1":""}" data-i="${i}" aria-label="${i+1}번 ${c}번 완성">${c?c:i+1}</button>`}).join("")}</div>
+  <div class="legend"><span><i style="background:var(--soft)"></i>아직</span><span><i style="background:#bfe9d3"></i>1번</span><span><i style="background:#6fd3a2"></i>2번</span><span><i style="background:var(--green)"></i>3번 이상</span></div>
+  <h3 class="sec">전체 언어 요약</h3>
+  ${["kids","adult"].map(lv=>Object.entries(LANGS).map(([k,v])=>{const d=totalDone(k,lv);return `<div class="lrow"><div class="h"><span>${v.f} ${v.ko} · ${lvName(lv)}</span><span>${d}/100</span></div><div class="meter"><i style="width:${d}%"></i></div></div>`}).join("")).join("")}`;
+  document.querySelectorAll(".cell").forEach(b=>b.onclick=()=>{const i=+b.dataset.i,s=STAGES.findIndex(st=>i>=st[0]&&i<st[1]);
+    if(!unlocked(s)){b.animate&&b.animate([{transform:"translateX(-3px)"},{transform:"translateX(3px)"},{transform:"none"}],{duration:200});return}
+    cur.stage=s;cur.pos=i-STAGES[s][0];tab("learn")});
+}
+
+$("#toUsers").onclick=()=>{renderUsers();show("sUsers")};
+$("#toLangs").onclick=()=>{if(rec){try{rec.abort()}catch(e){}rec=null}renderLangs();show("sLangs")};
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>tab(b.dataset.t));
+document.addEventListener("keydown",e=>{if(!$("#sApp").classList.contains("on")||!$("#prev"))return;
+  if(e.key==="ArrowLeft"&&!$("#prev").disabled)$("#prev").click();if(e.key==="ArrowRight"&&!$("#next").disabled)$("#next").click()});
+renderUsers();
+}
+</script>
+</body>
+</html>
