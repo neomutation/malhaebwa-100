@@ -115,6 +115,16 @@ background:radial-gradient(circle at 35% 30%,#fff7d6,#ffd75e 60%,#ffbf1f);box-sh
 .legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--sub);font-size:13px;margin-top:8px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
 .note{font-size:14px;color:var(--sub);margin-top:24px}
+.send{background:var(--card);border-radius:18px;padding:14px 16px}
+.sendtop{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.sendtop b{display:block;font-size:28px;color:var(--blue)}.sendtop small{color:var(--sub)}
+.btn:disabled{opacity:.4}
+.bigcode{margin-top:12px;background:var(--soft);border:3px dashed var(--sun);border-radius:16px;padding:14px;text-align:center}
+.bigcode code{display:block;font:800 clamp(26px,7vw,38px)/1.2 ui-monospace,Menlo,monospace;letter-spacing:.04em}
+.bigcode small{color:var(--sub)}
+.codes{display:grid;gap:6px}.codes div{display:flex;justify-content:space-between;gap:8px;background:var(--soft);border-radius:10px;padding:6px 10px}
+.codes code{font:700 16px ui-monospace,Menlo,monospace}.codes span{color:var(--sub);font-size:14px;white-space:nowrap}
+.cloud.err{color:var(--coral)}
 @media(min-width:760px){.users{gap:20px}.av{width:96px;height:96px;font-size:42px}}
 </style>
 </head>
@@ -167,9 +177,76 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 
 let S={users:{}};
 try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(cur.u)queuePush(cur.u)};
 let cur={u:null,lang:null,tab:"learn",stage:0,pos:0,list:null,mode:"learn"};
-const U=()=>{const n=cur.u;S.users[n]=S.users[n]||{pts:0,lv:n==="재일"?"adult":"kids",p:{}};return S.users[n]};
+const U=()=>{const n=cur.u;S.users[n]=fixU(S.users[n]||{pts:0,lv:n==="재일"?"adult":"kids",p:{},e:{},codes:[]});return S.users[n]};
+/* ---------- 기기 간 동기화 (Firebase) ----------
+   사람마다 t100/<kid1|kid2|dad> 문서 하나. 숫자는 늘기만 하므로 합칠 때는 큰 쪽을 쓴다.
+   포인트는 기기별로 따로 쌓고(e[기기]) 합계를 쓰므로, 두 기기에서 동시에 벌어도 사라지지 않는다. */
+const FB={apiKey:"AIzaSyBojB80ShPfXaS617eTcETl_SwUVvQw8J0",authDomain:"uri-jip-88e00.firebaseapp.com",projectId:"uri-jip-88e00",storageBucket:"uri-jip-88e00.firebasestorage.app",messagingSenderId:"1066867603311",appId:"1:1066867603311:web:9cb738cb478ff9a7551a9a"};
+const FBV="10.12.2",UID={"규빈":"kid1","가람":"kid2","재일":"dad"},WHO={"규빈":0,"가람":1,"재일":2};
+let DEV="";try{DEV=localStorage.getItem("t100-dev")||""}catch(e){}
+if(!DEV){DEV="d"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);try{localStorage.setItem("t100-dev",DEV)}catch(e){}}
+let fs=null,FS=null,cloud="off";const dirty=new Set();let pushT=null;
+const sumE=u=>Object.values(u.e||{}).reduce((a,b)=>a+(+b||0),0);
+const sentOf=u=>(u.codes||[]).reduce((a,c)=>a+(+c.a||0),0);
+function fixU(u){if(!u)return u;if(!u.e){u.e={};if(u.pts)u.e[DEV]=u.pts}u.codes=u.codes||[];u.p=u.p||{};u.pts=sumE(u);return u}
+function stable(v){if(Array.isArray(v))return"["+v.map(stable).join(",")+"]";if(v&&typeof v==="object")return"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+stable(v[k])).join(",")+"}";return JSON.stringify(v)}
+function mergeU(a,b){
+  if(!b)return a;if(!a)return fixU(JSON.parse(JSON.stringify(b)));
+  const o={e:{},lv:(b.lvAt||0)>(a.lvAt||0)?b.lv:a.lv,lvAt:Math.max(a.lvAt||0,b.lvAt||0),p:{},codes:[]};
+  for(const src of [a.e||{},b.e||{}])for(const k in src)o.e[k]=Math.max(o.e[k]||0,+src[k]||0);
+  const ks=new Set([...Object.keys(a.p||{}),...Object.keys(b.p||{})]);
+  for(const k of ks){const x=(a.p||{})[k]||{},y=(b.p||{})[k]||{},m={d:{},f:{},t:{}};
+    for(const f of["d","f","t"])for(const src of[x[f]||{},y[f]||{}])for(const i in src)m[f][i]=Math.max(m[f][i]||0,+src[i]||0);
+    const q=!x.qz?y.qz:!y.qz?x.qz:(x.qz.at>=y.qz.at?x.qz:y.qz);if(q)m.qz=q;o.p[k]=m}
+  const seen=new Set();for(const c of[...(a.codes||[]),...(b.codes||[])])if(c&&!seen.has(c.c)){seen.add(c.c);o.codes.push(c)}
+  o.codes.sort((x,y)=>y.at-x.at);o.pts=sumE(o);return o}
+function queuePush(n){if(!UID[n])return;dirty.add(n);clearTimeout(pushT);pushT=setTimeout(flush,700)}
+function flush(){if(!fs)return;for(const n of[...dirty]){dirty.delete(n);const u=S.users[n];if(!u)continue;
+  FS.setDoc(FS.doc(fs,"t100",UID[n]),{u:JSON.parse(JSON.stringify(u)),at:Date.now()}).then(()=>{cloud="on";showCloud()}).catch(()=>{cloud="err";showCloud();dirty.add(n)})}}
+function showCloud(){const el=$("#cloud");if(!el)return;el.textContent=cloud==="on"?"☁️ 모든 기기에 저장됨":cloud==="err"?"⚠️ 이 기기에만 저장 중":"☁️ 연결하는 중…";el.className="cloud "+cloud}
+function refreshView(){
+  if($("#sUsers").classList.contains("on"))renderUsers();
+  else if($("#sLangs").classList.contains("on"))renderLangs();
+  else if(cur.u){$("#pts").textContent="⭐ "+U().pts;if(cur.tab==="stats"&&!document.querySelector("#codeNow:not(:empty)"))stats()}}
+async function startCloud(){
+  for(const n in S.users)fixU(S.users[n]);
+  try{
+    const [A,F]=await Promise.all([import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-firestore.js`)]);
+    FS=F;fs=F.getFirestore(A.initializeApp(FB));
+    for(const n in UID)F.onSnapshot(F.doc(fs,"t100",UID[n]),snap=>{
+      cloud="on";const r=snap.exists()?(snap.data().u||null):null,before=stable(S.users[n]||null);
+      const m=S.users[n]?mergeU(fixU(S.users[n]),r):(r?mergeU(null,r):null);
+      if(m){S.users[n]=m;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(!r||stable(m)!==stable(fixU(JSON.parse(JSON.stringify(r)))))queuePush(n)}
+      if(before!==stable(S.users[n]||null))refreshView();showCloud()},()=>{cloud="err";showCloud()});
+    flush();
+  }catch(e){cloud="err"}
+  showCloud()}
+window.addEventListener("online",()=>{for(const n in UID)if(S.users[n])dirty.add(n);flush()});
+
+/* ---------- 홈패드로 보내는 포인트 코드 ----------
+   12글자 = 사람(2비트)·포인트/10(14비트)·일련번호(24비트)·확인값(20비트). 홈패드가 같은 방식으로 확인하고, 쓴 코드는 다시 못 쓴다. */
+const CK="uri-jip|t100|v1|9qZ4",B32="23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+function h20(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}h^=h>>>13;h=Math.imul(h,0x5bd1e995)>>>0;h^=h>>>15;return h&0xFFFFF}
+function makeCode(w,amount){
+  const a10=Math.min(16383,Math.floor(amount/10)),r=new Uint32Array(1);crypto.getRandomValues(r);const s=r[0]&0xFFFFFF;
+  const n=(BigInt(w)<<38n)|(BigInt(a10)<<24n)|BigInt(s),full=(n<<20n)|BigInt(h20(CK+"|"+n.toString()));
+  let out="";for(let i=11;i>=0;i--)out+=B32[Number((full>>BigInt(i*5))&31n)];
+  return{c:out.slice(0,4)+"-"+out.slice(4,8)+"-"+out.slice(8),a:a10*10}}
+function sendBox(){const u=U(),avail=Math.max(0,u.pts-sentOf(u)),can=Math.floor(avail/10)*10;
+  const list=(u.codes||[]).slice(0,5);
+  return `<h3 class="sec">🎟️ 홈패드로 포인트 보내기</h3>
+  <div class="send"><div class="sendtop"><div><b>${can}P</b><small>보낼 수 있는 포인트 · 지금까지 보낸 ${sentOf(u)}P</small></div>
+  <button class="btn" id="mkCode" ${can<10||!UID[cur.u]?"disabled":""}>코드 만들기</button></div>
+  <div id="codeNow"></div>
+  ${list.length?`<p class="note" style="margin:12px 0 6px">최근 만든 코드</p><div class="codes">${list.map(c=>`<div><code>${esc(c.c)}</code><span>${c.a}P · ${new Date(c.at).toLocaleDateString("ko-KR",{month:"numeric",day:"numeric"})}</span></div>`).join("")}</div>`:""}
+  <p class="note" style="margin-top:10px">홈패드 › 🛍️ 상점 › 코드 입력에 넣으면 포인트가 들어가요. 코드는 한 번만 쓸 수 있어요.</p>
+  <p class="note" style="margin-top:4px"><span id="cloud" class="cloud"></span></p></div>`}
+document.addEventListener("click",e=>{if(e.target.closest("#mkCode")){const u=U(),can=Math.floor(Math.max(0,u.pts-sentOf(u))/10)*10;if(can<10||!(cur.u in WHO))return;
+  const k=makeCode(WHO[cur.u],can);u.codes=[{c:k.c,a:k.a,at:Date.now()},...(u.codes||[])];save();stats();
+  const box=$("#codeNow");if(box)box.innerHTML=`<div class="bigcode"><code>${esc(k.c)}</code><small>${k.a}P · 홈패드 상점에서 입력하세요</small></div>`;showCloud()}});
+
 const P=(lang,lv)=>{const u=U(),k=lang+"-"+(lv||u.lv);u.p[k]=u.p[k]||{d:{},f:{}};return u.p[k]};
 const rows=()=>DATA[U().lv];
 const txt=(r,l)=>l==="ja"?r[5].replace(/ /g,""):r[LANGS[l].i];
@@ -242,7 +319,7 @@ const doneN=(i,lang,lv)=>P(lang||cur.lang,lv).d[i]||0;
 const stageDone=(s,lang,lv)=>{let n=0;for(let i=STAGES[s][0];i<STAGES[s][1];i++)if(doneN(i,lang,lv))n++;return n};
 const unlocked=s=>s===0||stageDone(s-1)===STAGES[s-1][1]-STAGES[s-1][0];
 const totalDone=(lang,lv)=>Object.keys(P(lang,lv).d).length;
-function addPts(n){U().pts+=n;save();$("#pts").textContent="⭐ "+U().pts}
+function addPts(n){const u=U();u.e=u.e||{};u.e[DEV]=(u.e[DEV]||0)+n;u.pts=sumE(u);save();$("#pts").textContent="⭐ "+u.pts}
 
 /* ---------- screens ---------- */
 function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));window.scrollTo(0,0)}
@@ -252,7 +329,7 @@ function renderUsers(){
 }
 function renderLangs(){
   $("#hiName").textContent=cur.u+", 어떤 언어로 말해 볼까?";
-  document.querySelectorAll("#lvSeg button").forEach(b=>{b.classList.toggle("on",b.dataset.lv===U().lv);b.onclick=()=>{U().lv=b.dataset.lv;save();renderLangs()}});
+  document.querySelectorAll("#lvSeg button").forEach(b=>{b.classList.toggle("on",b.dataset.lv===U().lv);b.onclick=()=>{U().lv=b.dataset.lv;U().lvAt=Date.now();save();renderLangs()}});
   $("#langs").innerHTML=Object.entries(LANGS).map(([k,v])=>`<button class="lcard" data-l="${k}"><span class="f">${v.f}</span><span><b>${v.name}</b><small>${v.ko}</small></span><span class="pc">${totalDone(k)}/100</span></button>`).join("");
   document.querySelectorAll(".lcard").forEach(b=>b.onclick=()=>{cur.lang=b.dataset.l;cur.tab="learn";
     let s=0;while(s<3&&unlocked(s+1)&&stageDone(s)===STAGES[s][1]-STAGES[s][0])s++;cur.stage=s;
@@ -387,6 +464,7 @@ function stats(){const u=U(),rs=rows(),p=P(cur.lang);
   const lvName=lv=>lv==="kids"?"초등":"성인";
   $("#view").innerHTML=`<h2 class="sec" style="margin-top:4px">📊 ${esc(cur.u)}의 학습현황</h2>
   <div class="kpis"><div class="kpi"><b>⭐${u.pts}</b><small>전체 포인트</small></div><div class="kpi"><b>${totalDone(cur.lang)}<span style="font-size:15px">/100</span></b><small>${LANGS[cur.lang].ko} 완성 문장</small></div><div class="kpi"><b>${acc}%</b><small>말하기 성공률</small></div></div>
+  ${sendBox()}
   <h3 class="sec">${LANGS[cur.lang].f} ${LANGS[cur.lang].ko} · ${lvName(u.lv)} 단계별</h3>
   ${STAGES.map((st,s)=>{const n=st[1]-st[0],d=stageDone(s);return `<div class="lrow"><div class="h"><span>${unlocked(s)?"":"🔒 "}${s+1}단계 (${n}문장)</span><span>${d}/${n}</span></div><div class="meter"><i style="width:${d/n*100}%"></i></div></div>`}).join("")}
   <h3 class="sec">문장별 완성 횟수 <small style="color:var(--sub);font-weight:400">— 눌러서 연습</small></h3>
@@ -397,6 +475,7 @@ function stats(){const u=U(),rs=rows(),p=P(cur.lang);
   document.querySelectorAll(".cell").forEach(b=>b.onclick=()=>{const i=+b.dataset.i,s=STAGES.findIndex(st=>i>=st[0]&&i<st[1]);
     if(!unlocked(s)){b.animate&&b.animate([{transform:"translateX(-3px)"},{transform:"translateX(3px)"},{transform:"none"}],{duration:200});return}
     cur.stage=s;cur.pos=i-STAGES[s][0];tab("learn")});
+  showCloud();
 }
 
 $("#toUsers").onclick=()=>{renderUsers();show("sUsers")};
@@ -404,7 +483,9 @@ $("#toLangs").onclick=()=>{if(rec){try{rec.abort()}catch(e){}rec=null}renderLang
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>tab(b.dataset.t));
 document.addEventListener("keydown",e=>{if(!$("#sApp").classList.contains("on")||!$("#prev"))return;
   if(e.key==="ArrowLeft"&&!$("#prev").disabled)$("#prev").click();if(e.key==="ArrowRight"&&!$("#next").disabled)$("#next").click()});
+$("#pts").style.cursor="pointer";$("#pts").onclick=()=>{if(cur.lang)tab("stats")};
 renderUsers();
+startCloud();
 }
 </script>
 </body>
